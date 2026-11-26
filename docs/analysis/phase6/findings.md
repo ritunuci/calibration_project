@@ -323,3 +323,142 @@ python docs/analysis/phase5/decline_by_period.py <run folder>
 python docs/analysis/phase6/cancel_timing.py <run folder> [...]
 python parity_plot_sc_3.py <run folder>
 ```
+
+## 6. Interim validation: trials 43 and 47 (47 of 65 trials, 2026-11-26)
+
+**State of the run.** The HPC job (59933213) has finished 47 trials: 25 Sobol and 22 BO, with no new FleetPy failures since Sobol trial 13 (§5). A trial still takes about 1.9 h, so the remaining 18 end around the evening of 2026-11-27 if the job's wall time allows. Best calibration scores (48 dates):
+
+| Trial | Calibration score | `op_max_wait_time`, s | `op_detour_time_factor` | `diffusion_wait_time_bound_lower`, s | `decision_time_constant` (30–600), s | `decision_threshold` (10–100) | `random_term_variance` (0.5–5) | `rider_decline_base` | `op_dispatch_delay` (peak; 60–200), s | `op_dispatch_delay_offpeak` (0–120), s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **43** | **2.709** | 2358 | 52.9 | 1588 | **600** | 90.2 | **0.5** | 0.106 | **60** | 15 |
+| 47 | 2.779 | 2348 | 52.6 | 1615 | **600** | 80.1 | **0.5** | 0.103 | **60** | **120** |
+| 45 | 2.801 | 2298 | 56.6 | 1590 | **600** | **100** | **0.5** | 0.103 | **60** | **120** |
+| 41 | 2.821 | 2411 | 51.7 | 1640 | 583 | **100** | **0.5** | 0.117 | **60** | **120** |
+| 39 | 2.825 | 2376 | 48.0 | 1542 | 368 | 85.2 | **0.5** | 0.113 | **60** | **120** |
+| 37 | 2.828 | 2318 | 52.1 | 1542 | 361 | **100** | **0.5** | 0.110 | **60** | **120** |
+| 46 | 2.838 | 2382 | 56.1 | 1631 | **600** | **100** | **0.5** | 0.108 | **60** | **0** |
+| 44 | 2.849 | 2370 | 50.0 | 1550 | **600** | 78.6 | **5.0** | 0.104 | **60** | **0** |
+| 38 | 2.879 | 2398 | 48.8 | 1488 | 359 | **100** | **0.5** | 0.116 | **60** | 0.8 |
+
+Bold values sit at a bound. The other new trials are 40 (2.895) and 42 (2.908).
+
+**Parameter trends over the 22 BO trials.** Spearman correlation with the score (positive = a higher value gives a worse score):
+
+| Parameter | Spearman (22 BO trials) | §5 (13 BO trials) |
+|---|---|---|
+| `op_dispatch_delay` (peak) | +0.73 | +0.58 |
+| `random_term_variance` | +0.63 | +0.61 |
+| `diffusion_wait_time_bound_lower` | +0.38 | +0.75 |
+| `op_max_wait_time` | +0.15 | +0.59 |
+| `op_dispatch_delay_offpeak` | −0.06 | −0.19 |
+| `rider_decline_base` | −0.07 | −0.34 |
+| `decision_threshold` | −0.44 | −0.45 |
+| `op_detour_time_factor` | −0.51 | −0.02 |
+| **`decision_time_constant`** | **−0.64** | −0.02 |
+
+Bound hits in the 22 BO trials:
+- peak delay at 60 s: 15;
+- variance at 0.5: 13;
+- threshold at 100: 9;
+- time constant at 600 s: 6 (5 of the last 6 trials are at or near 600);
+- off-peak delay: 14 at 120 s, 4 below 20 s.
+
+**Trials 43 and 47 as an off-peak delay test.** The two trials differ almost only in the off-peak delay (15 vs 120 s) and the threshold (90 vs 80). Every other value is within 2 %. So they repeat the D15 test of §5 with nearly one parameter changed.
+
+### Validation on the 15 validation dates
+
+Run folders: `calibration_outputs/vali_fit_of_calibration_sc_3_phase6-recalibration_Nov_22nd_no_tt_obj_claude_trial{43,47}_vali`, with the parity plots there (not in git). 5 seeds; about 65 min per run.
+
+| Run | Validation score | Calibration score |
+|---|---|---|
+| Trial 38 | **2.326** | 2.879 |
+| **Trial 43** | 2.396 | **2.709** |
+| Trial 47 | 2.472 | 2.779 |
+| Trial 37 | 2.620 | 2.828 |
+| Trial 32 | 2.631 | 2.868 |
+| Phase 5 trial 54 | 2.674 | 3.138 |
+
+Paired differences (per date, ± SE, 15 dates):
+
+| | Difference | First run better on |
+|---|---|---|
+| Trial 43 − trial 38 | +0.07 ± 0.14 | 7 / 15 |
+| Trial 43 − trial 47 | −0.08 ± 0.09 | 9 / 15 |
+| Trial 43 − trial 37 | −0.22 ± 0.14 | 9 / 15 |
+| Trial 43 − trial 54 | −0.28 ± 0.17 | 9 / 15 |
+| Trial 47 − trial 38 | +0.15 ± 0.11 | 7 / 15 |
+| Trial 47 − trial 37 | −0.15 ± 0.11 | 9 / 15 |
+| Trial 47 − trial 54 | −0.20 ± 0.11 | 10 / 15 |
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | Trial 43 | Trial 47 | Trial 38 | Trial 37 | Trial 54 |
+|---|---|---|---|---|---|
+| Rejected % | −0.37 | −0.23 | −0.13 | −0.17 | −0.84 |
+| Peak rejected % | −1.11 | −1.01 | −0.90 | −0.76 | −2.07 |
+| Declined % | **+0.29** | +0.65 | +1.29 | +1.24 | +1.57 |
+| Rides per veh-rev-h | +0.20 | +0.18 | +0.12 | +0.18 | +0.20 |
+| AM wait, s | −39 | −23 | −43 | −31 | −12 |
+| PM wait, s | −61 | −56 | −58 | −76 | −33 |
+| **Off-peak wait, s** | **+20** | +88 | −10 | +68 | +77 |
+| p90 peak wait, s | −90 | −78 | −99 | −120 | −152 |
+| Cancelled % | −1.95 | −1.83 | −1.23 | −1.73 | −0.66 |
+| Pooled % | +2.42 | +0.83 | −0.90 | +0.93 | +1.63 |
+
+Acceptance checks (plan.md, Phase 6):
+
+| Check | Trial 43 | Trial 47 | Trial 38 | Trial 54 |
+|---|---|---|---|---|
+| Peak-wait bias < 80 s | met | met | met | met |
+| Score no worse than trial 54 (2.674) | met | met | met | – |
+| KPIs failing the across-date SD check (one seed, D12) | **3 of 10** | 4 of 10 | 4 of 10 | 6 of 10 |
+
+Trial 43 fails on rides per veh-rev-h, cancelled % and p90 peak wait. Trial 47 fails on those three and on peak rejected %.
+
+**Declines by period** (D8; `phase5/decline_by_period.py`, seed 42):
+
+| Period | Trial 43 | Trial 47 | Trial 38 | Real |
+|---|---|---|---|---|
+| AM peak | 26.7 % | 26.7 % | 27.8 % | 23.7 % |
+| PM peak | 26.8 % | 27.5 % | 28.1 % | 25.6 % |
+| Off-peak | 22.5 % | 22.3 % | 21.8 % | 22.2 % |
+
+**Cancellation timing** (D9, D18; `cancel_timing.py`, seed 42; `cancel_timing_phase6_vali.txt` now holds trials 32, 37, 38, 43 and 47):
+
+| | Trial 43 | Trial 47 | Trial 38 | Real (15 dates) |
+|---|---|---|---|---|
+| Cancellations | 322 | 346 | 354 | 466 |
+| Median, s | 1800 | 1800 | 1800 | 180 |
+| % within 600 s | 0 | 0 | 0 | 78 |
+| % within 900 s | 0 | 1.7 | 0.3 | 86 |
+| % within 1200 s | 1.2 | 10.4 | 3.4 | 92 |
+| % at the window end (1800 s) | 88 | 77 | 90 | – |
+
+**Findings.**
+- **Trial 43 ties trial 38 on validation.** It scores 2.396 against 2.326: paired +0.07 ± 0.14, better on 7 of 15 dates. Trial 43 has the best calibration score so far and is second on validation. Its lead over trials 37 and 54 (−0.22 and −0.28, about 1.6 SE, 9 of 15 dates) is weaker than trial 38's (2.2–2.9 SE, 11–12 of 15).
+- **The off-peak delay effect repeats.** Trial 43 (15 s) has an off-peak wait 67 s shorter than trial 47 (120 s): bias +20 s against +88 s, with nearly everything else the same. That is the third time (D15, §4, §5).
+  - The score difference is small: −0.08 ± 0.09 on validation and −0.07 on calibration. Trial 43 does slightly worse on AM wait, rejections and pooled %.
+  - The two validated settings with a short off-peak delay (38, 43) are the two best on validation. The three with 120 s (32, 37, 47) score 2.47–2.63.
+- **The calibration score barely responds to the off-peak delay** (Spearman −0.06 over the BO trials), even though the validation score does. One candidate is a smaller off-peak wait error on the calibration dates (§5: trial 54's off-peak bias is +46 s on the 48 calibration dates, +77 s on the 15 validation dates). Not checked for the Phase 6 trials.
+- **The calibration and validation rankings agree better than in §5.** For the five validated Phase 6 trials, the calibration order is 43, 47, 37, 32, 38 and the validation order is 38, 43, 47, 37, 32. Only trial 38 is out of place, and it is the one with the near-zero off-peak delay.
+- **Trial 43 fails the across-date SD check for 3 of 10 KPIs**, the first setting below 4. Its declines are the closest to real (+0.29 points). The D8 check passes (the peaks decline more than the off-peak), but the peaks are still +3.0 and +1.2 points high.
+- **The cancellation model is "cancel if still waiting at 30 min" in trial 43 too, and now the time constant causes it.** The optimizer has pushed `decision_time_constant` to its 600 s upper bound.
+  - With a threshold of 90, the state of a rider with the worst offer (settling at 100 × q with q = −1, little noise) reaches the threshold only after 600 × ln 10 ≈ 1400 s. No rider can cancel early.
+  - Trial 43 has no cancellation within 900 s and 88 % at the window end. It also has the fewest cancellations (322, real 466) and the largest cancelled % bias (−1.95).
+  - Capping the threshold alone (§5) would no longer prevent this. At a 600 s time constant, a threshold of 40 still gives an earliest cancellation of about 300 s. A timing KPI in the objective, or a lower upper bound on the time constant, would.
+
+**Next steps (not decided; the HPC job keeps running).**
+- Trials 38 and 43 are tied as the Phase 6 setting so far. The choice waits for the end of the run, and promising trials from the remaining 18 go to validation as before.
+- The open structural issues for a later setup are those of §5, with the cancellation item widened:
+  - cancellation timing: a timing KPI in the objective, or bounds on both `decision_threshold` and `decision_time_constant`;
+  - the delay order (peak ≥ off-peak);
+  - why the calibration score barely responds to the off-peak delay (the off-peak wait error on the calibration dates).
+
+Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first):
+```
+python vali_script_sc_3.py --dates vali --params 43      # also 47
+python vali_compare_sc_3.py t43=<run folder> t47=<run folder> t38=<run folder> t37=<run folder> t54=<run folder> --out <prefix>
+python docs/analysis/phase5/decline_by_period.py <run folder>
+python docs/analysis/phase6/cancel_timing.py <trial 32, 37, 38, 43, 47 run folders> > docs/analysis/phase6/cancel_timing_phase6_vali.txt
+python parity_plot_sc_3.py <run folder>
+```
