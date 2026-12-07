@@ -577,3 +577,61 @@ python docs/analysis/phase5/decline_by_period.py <run folder>
 python docs/analysis/phase6/cancel_timing.py <trial 32, 37, 38, 43, 47, 49, 57, 65 run folders> > docs/analysis/phase6/cancel_timing_phase6_vali.txt
 python parity_plot_sc_3.py <run folder>
 ```
+
+## 8. Trial 38 with the travel-time CVs at their upper bounds (D5, 2026-12-06)
+
+**Question.** Phase 6 fixes the six `CV_group_*` at trial 54's low values (D5), because in Phase 5 the optimizer could not place them. How much do they matter in the Phase 6 model? This is the test D5 set for after Phase 6.
+
+**Run.** Trial 38 with all six CVs at the upper bounds of their Phase 5 range, everything else at trial 38's values, on the 15 validation dates with 5 seeds. It ran in a copy of the repo at `f5a9027`; the code is the same as on disk. Run folder `<scratchpad copy>/calibration_outputs/t38_cv_upper_vali` (not kept in the repo). It took 70 min, with no FleetPy failure and no fallback.
+
+| CV (peak / off-peak) | Group 1 | Group 2 | Group 3 |
+|---|---|---|---|
+| Trial 38 (fixed, trial 54's values) | 0.05 / 0.05 | 0.05 / 0.10 | 0.30 / 0.20 |
+| This run (Phase 5 upper bounds) | 0.70 / 0.50 | 0.70 / 0.70 | 1.10 / 0.90 |
+
+| | Trial 38 | Trial 38, upper-bound CVs |
+|---|---|---|
+| Validation score | **2.326** | 2.657 |
+| This run − trial 38 (paired, ± SE) | | **+0.33 ± 0.14**, worse on 10 / 15 dates |
+| Peak-wait bias < 80 s | met (AM −43, PM −58 s) | **not met** (AM −56, PM −90 s) |
+| KPIs failing the across-date SD check (one seed, D12) | 4 of 10 | 2 of 10 |
+| Mean ride time, all served riders (5 seeds) | 719 s | 695 s (−3.4 %) |
+| Median ride time / direct time (seed 42) | 1.128 | 1.098 |
+
+The largest per-date changes are 2024-05-28 +1.28, 2024-02-27 +1.19, 2024-05-30 +1.04, and 2024-02-29 −0.49.
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | Trial 38 | Upper-bound CVs |
+|---|---|---|
+| Rejected % | −0.13 | −0.40 |
+| Peak rejected % | −0.90 | −1.38 |
+| Declined % | +1.29 | +0.94 |
+| Rides per veh-rev-h | +0.12 | +0.20 |
+| AM wait, s | −43 | −56 |
+| PM wait, s | −58 | −90 |
+| Off-peak wait, s | −10 | −19 |
+| p90 peak wait, s | −99 | −130 |
+| Cancelled % | −1.23 | −1.90 |
+| Pooled % | −0.90 | −1.34 |
+
+Across-date SD ratio, one seed (sim / real): p90 peak wait 0.49 → 0.50, rejected % 0.77 → 0.76, AM wait 0.72 → 0.75, rides per veh-rev-h 0.65 → 0.72, pooled % 0.66 → 0.79, cancelled % 1.54 → 1.31. Seed SD of the peak waits: AM 84 → 71 s, PM 81 → 70 s.
+
+**Findings.**
+- **The upper-bound CVs make the vehicles faster, as in Phase 5 §2.** The direct times are the same (610 vs 612 s, seed 42), but the median ratio of ride time to direct time drops from 1.128 to 1.098, and the mean ride time by 3.4 %. Phase 5 §2 found 4–5 % on the two quick-test dates, with the cause most likely the 5-min redraw (D6): a vehicle on a slow draw finishes its link at the next, usually faster, draw, which cuts the slow tail of the lognormal.
+- **Everything else follows from the faster fleet.** More rides per veh-rev-h, shorter waits in every period, fewer rejections and fewer cancellations. Only declines move towards real, through the shorter offered waits. Since trial 38's waits were already short, the score gets worse by 0.33, about the same as in Phase 5 §2 (0.35 on two dates). The PM peak-wait bias fails the 80 s check.
+- **The CVs do not add the missing across-date variation.** The p90 peak wait stays as flat across dates as before (SD ratio 0.50), and rejections and waits barely change. The SD check passes for two more KPIs only because rides per veh-rev-h and pooled % cross the 0.7 line. The spread of peak waits between seeds goes down, not up. Link-level noise averages out over a trip and over a day, so it cannot make a whole day harder (D14).
+- **So the CVs act as a speed factor at the high end, not as travel-time variability.** Up to the trial-32 values they change nothing beyond noise (Phase 5 §2); at the upper bounds they speed up the fleet through the redraw artefact. That explains why the optimizer could not place them in Phase 5: the score is flat over most of the range, and at the high end the speed-up can be offset by other parameters (dispatch delay, maximum wait).
+
+**Where this leaves the CVs.**
+- **Fixing them (D5) holds.** The test confirms Phase 5 §2 on the 15 validation dates with the Phase 6 model. The fixed low values sit in the flat range, where ride times match real (Phase 5 §2: same-trip ride-time error −0.6 / +0.5 % at the lower bounds), so the network speeds stay those of the WI-4 fit.
+- **The reason for fixing them needs one correction.** "The CVs have little impact because a trip crosses many links" holds for the low and middle range. At high values they do have an impact, through a bias in the speeds, not through variability.
+- **Higher CVs would need D6 first.** If real link travel times vary more than the fixed values, the model cannot represent it without changing the redraw (keep a vehicle's draw until it leaves the link, or redraw per traversal). D6 (no change) is fine while the CVs stay low.
+- **D14 needs a different route.** Hard days that are too mild will not be fixed by the CVs; a per-date travel-time factor or per-date fleet shortfalls remain the candidates.
+- One-at-a-time effects of the six CVs were not tested, and the model was not recalibrated at high CVs. A calibration could offset part of the speed-up, but only by bending other parameters away from their real meaning.
+
+Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
+```
+python vali_script_sc_3.py --dates vali --params 38 --name t38_cv_upper_vali --set CV_group_1_peak=0.7 --set CV_group_1_offpeak=0.5 --set CV_group_2_peak=0.7 --set CV_group_2_offpeak=0.7 --set CV_group_3_peak=1.1 --set CV_group_3_offpeak=0.9
+python vali_compare_sc_3.py t38=<trial 38 run folder> t38cv=calibration_outputs/t38_cv_upper_vali --out <prefix>
+```
