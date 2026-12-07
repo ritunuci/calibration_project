@@ -635,3 +635,59 @@ Reproduce (from the repo root; the validation runs overwrite the three input fil
 python vali_script_sc_3.py --dates vali --params 38 --name t38_cv_upper_vali --set CV_group_1_peak=0.7 --set CV_group_1_offpeak=0.5 --set CV_group_2_peak=0.7 --set CV_group_2_offpeak=0.7 --set CV_group_3_peak=1.1 --set CV_group_3_offpeak=0.9
 python vali_compare_sc_3.py t38=<trial 38 run folder> t38cv=calibration_outputs/t38_cv_upper_vali --out <prefix>
 ```
+
+## 9. One dispatch delay or two? Trial 65 with a single delay all day (to-do item 2, 2026-12-06)
+
+**Question.** Phase 6 split the dispatch delay into a peak and an off-peak delay (D15). The calibration put the peak delay at its 60 s lower bound and the off-peak delay near 0 s. Phase 6 never ran with a single delay, so is the split needed?
+
+**Runs.** Trial 65 on the 15 validation dates, 5 seeds, with one delay all day. Everything else stays at trial 65's values.
+- A: 0 s all day (`--set op_dispatch_delay=0`).
+- B: 60 s all day (`--set op_dispatch_delay_offpeak=60`).
+
+Each ran in its own copy of the repo at `6697d96` (the code is the same as on disk), in parallel, 74 min each, with no FleetPy failure and no fallback. Run folders `<scratchpad copy>/calibration_outputs/t65_delay{0,60}_allday_vali`, with parity plots (not kept in the repo).
+
+| Run | Peak / off-peak delay | Validation score | Run − trial 65 (paired, ± SE) | Better than trial 65 on |
+|---|---|---|---|---|
+| Trial 65 (calibrated) | 60 / 0 s | 2.287 | | |
+| B: 60 s all day | 60 / 60 s | **2.273** | −0.01 ± 0.10 | 7 / 15 dates |
+| A: 0 s all day | 0 / 0 s | 2.469 | **+0.18 ± 0.13** | 4 / 15 |
+
+B − A: −0.20 ± 0.14, B better on 12 / 15 dates. B − trial 65 per date runs from −0.55 (2024-04-30) to +0.88 (2024-02-29).
+
+Bias (sim − real, mean over the 15 dates) and parity RMSE across dates:
+
+| KPI | Trial 65 | 60 s all day | 0 s all day |
+|---|---|---|---|
+| AM wait, s (RMSE) | −33 (111) | **−16 (100)** | −77 (119) |
+| PM wait, s (RMSE) | −42 (123) | **−36 (116)** | −66 (138) |
+| Off-peak wait, s (RMSE) | **+4 (64)** | +42 (85) | −10 (72) |
+| p90 peak wait, s (RMSE) | −63 (153) | −55 (157) | −89 (163) |
+| Declined % | +0.32 | +0.83 | −0.17 |
+| Rejected % | −0.12 | −0.11 | −0.23 |
+| Peak rejected % | −0.62 | −0.55 | −0.70 |
+| Rides per veh-rev-h | +0.21 | +0.20 | +0.22 |
+| Cancelled % | −1.82 | −1.92 | −2.02 |
+| Pooled % (RMSE) | +0.97 (4.5) | +0.61 (5.2) | +2.15 (5.1) |
+| Peak-wait bias < 80 s | met | met | met |
+| KPIs failing the across-date SD check (one seed, D12) | 4 of 10 | 5 of 10 | 4 of 10 |
+
+**Findings.**
+- **On the score, the split is not needed.** One 60 s delay all day scores the same as trial 65's calibrated split (−0.01 ± 0.10). The two are a trade: the split fits the off-peak wait (+4 vs +42 s) and pooling, the single 60 s delay fits the AM and PM peak waits (−16 / −36 vs −33 / −42 s). The objective weighs these about equally.
+- **The off-peak delay reaches into the AM peak.** With the off-peak delay at 60 s instead of 0, the AM peak wait is 17 s longer, though the peak delay is the same. Requests made shortly before 08:00 and the vehicles they occupy carry the delay into the peak window, so the two delays are not independent knobs.
+- **The off-peak wait follows the off-peak delay, as in §7.** +60 s of off-peak delay gives +38 s of off-peak wait bias (trial 49, 45 s: +41 s).
+- **The 60 s peak delay matters.** With no delay at all, the peak waits drop well below real (AM −77, PM −66, p90 −89 s) and pooling rises by 1.2 points; the score is 0.18 ± 0.13 worse than trial 65 (about 1.4 SE, 11 of 15 dates). The calibration score favoured shorter peak delays over the BO trials (Spearman +0.69, §7), but on the validation dates going from 60 to 0 s at trial 65's other values makes the fit worse. With the peak delay's lower bound at 0 (to-do item 1), the rerun could move towards a setting that the validation does not support (D16).
+- **The parity plots show the same trade.** The 60 s single delay puts the AM peak points closest to the 1:1 line and lifts the off-peak points above it, mostly on the quieter days. The 0 s delay drops the AM and PM peak points below the line on the busy days. Rejections, rides per veh-rev-h, cancellations, p90 peak wait and pooling look alike in all three.
+
+**For the next run.**
+- The calibration score cannot place the off-peak delay (Spearman −0.02 over the 40 BO trials, §7), while the validation places it clearly: off-peak wait bias −10 to +9 s at 0–1 s in trials 38, 57 and 65, and on the line again in this test. A free off-peak delay is therefore a dimension the objective does not use.
+- The real data have the longer fixed delay at the peaks (§4). Peak ≥ off-peak holds automatically if the off-peak delay is 0.
+- Recommended: keep the two delays in the code, fix the off-peak delay at 0 s, and calibrate only the peak delay. This keeps the better off-peak fit of the split, uses one search dimension as a single delay would, and settles the order of the delays (to-do item 3). Caveat: the value 0 comes from the validation dates, so the validation is then no longer fully independent for this one parameter.
+- Whether the peak delay's lower bound should be 0 (item 1) is open: see the fourth finding.
+
+Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
+```
+python vali_script_sc_3.py --dates vali --params 65 --name t65_delay0_allday_vali --set op_dispatch_delay=0
+python vali_script_sc_3.py --dates vali --params 65 --name t65_delay60_allday_vali --set op_dispatch_delay_offpeak=60
+python vali_compare_sc_3.py t65=<trial 65 run folder> d0=calibration_outputs/t65_delay0_allday_vali d60=calibration_outputs/t65_delay60_allday_vali --out <prefix>
+python parity_plot_sc_3.py calibration_outputs/t65_delay0_allday_vali      # also t65_delay60_allday_vali
+```
