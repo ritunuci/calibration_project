@@ -20,6 +20,30 @@ FIXED_SETTINGS = {
     "op_dispatch_delay_peak_windows": PEAK_WINDOWS,         # Phase 6 (D15): where op_dispatch_delay applies
 }
 
+# Model variant (full vs deterministic model study, branch deterministic-model): the rows that switch the four
+# stochastic components. Written before every run for the chosen model, the full model's rows included, because the
+# scripts edit the constant config in place and a run must never inherit the other model's settings.
+# The full model's values are those of the constant config of the Phase 6 calibration.
+MODEL_SETTINGS = {
+    "full": {
+        "stochastic_tt": "TRUE",                                        # stochastic travel times
+        "column_PUDO_duration_boarding": "actual_pudo_boarding_duration",   # each rider's own stop time
+        "column_PUDO_duration_alighting": "pudo_alighting_duration",
+        "max_rel_error_black_box_PUDO_duration": 65.60244936,           # operator's stop-time prediction error [%]
+        "no_show_feature": "TRUE",                                      # real no-shows do not show up
+        "cancellation_model": "diffusion",                              # post-match cancellation
+    },
+    "deterministic": {
+        "stochastic_tt": "FALSE",
+        "column_PUDO_duration_boarding": "",            # empty: boarding stop = op_const_boarding_time
+        "column_PUDO_duration_alighting": "",           # empty: alighting stop = 30 s (TravelerModels.py)
+        "max_rel_error_black_box_PUDO_duration": 0,     # the operator predicts the stop times exactly
+        "no_show_feature": "FALSE",                     # no-shows ride (they stay in the demand)
+        "cancellation_model": "deterministic",          # coin with deterministic_user_cancel_prob
+    },
+}
+MODELS = tuple(MODEL_SETTINGS)
+
 # constant-config row <- calibration parameter
 CONFIG_ROWS = {
     "op_max_wait_time": "op_max_wait_time",
@@ -40,11 +64,15 @@ CONFIG_ROWS = {
 }
 
 
-def write_parameters(params, const_config_path, edge_path):
+def write_parameters(params, const_config_path, edge_path, model="full"):
     """params: dict name -> value (all calibration parameters, free and fixed). Edits the constant config and the edge
     file in place. A parameter set from Phase 5 or earlier runs as before: without op_dispatch_delay_offpeak it gets
     the peak delay off-peak too (one delay all day), and without decision_time_constant the row stays empty, so the
-    cancellation model uses decision_feedback_rate (TravelerModels.decision_model)."""
+    cancellation model uses decision_feedback_rate (TravelerModels.decision_model).
+    model: "full" or "deterministic" (MODEL_SETTINGS). In the deterministic model FleetPy ignores the travel-time CVs
+    and the diffusion parameters, so they may be any values."""
+    if model not in MODEL_SETTINGS:
+        raise ValueError(f"model {model!r}; use one of {', '.join(MODELS)}")
     v = {k: float(x) for k, x in params.items()}
     v.setdefault("op_dispatch_delay_offpeak", v["op_dispatch_delay"])
     v.setdefault("decision_time_constant", float("nan"))
@@ -52,7 +80,7 @@ def write_parameters(params, const_config_path, edge_path):
     for row, name in CONFIG_ROWS.items():
         cfg.loc[row, "Parameter_Value"] = v[name]
     cfg.loc["decision_threshold_lower", "Parameter_Value"] = -v["decision_threshold"]
-    for key, val in FIXED_SETTINGS.items():
+    for key, val in {**FIXED_SETTINGS, **MODEL_SETTINGS[model]}.items():
         cfg.loc[key, "Parameter_Value"] = val
 
     # travel-time CV per highway group (groups other than 1 and 2 use the group-3 values)

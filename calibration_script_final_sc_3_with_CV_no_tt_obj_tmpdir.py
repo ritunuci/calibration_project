@@ -1,3 +1,4 @@
+import argparse
 import ast
 from colorama import Fore, Style
 import time
@@ -22,7 +23,7 @@ from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
 from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective
-from calibration_params import write_parameters   # Phase 5: parameter set -> FleetPy inputs
+from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phase 5: parameter set -> FleetPy inputs
 # from ax.storage.json_store.save import save_experiment
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -33,6 +34,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 # calibration_sc_3_journal_Nov_16th_no_tt_obj_claude). Change the day to the launch date if needed.
 calibration_study_folder_name = "calibration_sc_3_phase6-recalibration_Nov_21st_no_tt_obj_claude"
 # calibration_study_folder_name = "testing_TBD"
+
+# Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model) or deterministic. A
+# deterministic study gets "_deterministic" appended to the folder name; pass the same --model when resuming.
+_ap = argparse.ArgumentParser(description="Calibrate FleetPy (scenario 3) with Ax.")
+_ap.add_argument("--model", choices=MODELS, default="full", help="model variant, see calibration_params.MODEL_SETTINGS")
+MODEL = _ap.parse_args().model
+if MODEL != "full":
+    calibration_study_folder_name += f"_{MODEL}"
 
 fleetpy_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot.csv"
 fleetpy_const_config_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/constant_config_depot_cali_sc_1.csv"
@@ -224,11 +233,14 @@ assert list(param_bounds) == param_names, "param_bounds must list the parameters
 # update_csv_with_train_x); above it the offer-quality curve degenerates into a step.
 PARAMETER_CONSTRAINTS = ["diffusion_wait_time_bound_lower <= op_max_wait_time"]
 
-# Model structure: calibration_params.FIXED_SETTINGS, written before every evaluation
+# Model structure: calibration_params.FIXED_SETTINGS and MODEL_SETTINGS[MODEL], written before every evaluation
 
 # Record the fixed parameters with the study, so vali_script_sc_3.py can rebuild full parameter sets from the logs
 with open(cali_output_folder_path / "fixed_params.json", "w") as _fp:
     json.dump(FIXED_PARAMS, _fp, indent=2)
+# ... and the model variant, so vali_script_sc_3.py validates the study with the same model
+with open(cali_output_folder_path / "model.json", "w") as _fp:
+    json.dump({"model": MODEL, "settings": MODEL_SETTINGS[MODEL]}, _fp, indent=2)
 
 ax_parameters = [
     {"name": name, "type": "range", "bounds": [lb, ub], "value_type": "float"}
@@ -562,7 +574,7 @@ def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
 def update_csv_with_train_x(values):
     # parameters by name; Phase 3 structure (FIXED_SETTINGS) included -- see calibration_params.py
     write_parameters({**FIXED_PARAMS, **dict(zip(param_names, values))}, fleetpy_const_config_input_file_path,
-                     fleetpy_edge_input_file_path)
+                     fleetpy_edge_input_file_path, model=MODEL)
     time.sleep(1)
 
 

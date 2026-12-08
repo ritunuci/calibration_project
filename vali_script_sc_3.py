@@ -41,7 +41,7 @@ from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
 from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective KPIs
-from calibration_params import write_parameters   # Phase 5: parameter set -> FleetPy inputs
+from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phase 5: parameter set -> FleetPy inputs
 # from ax.storage.json_store.save import save_experiment
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -60,11 +60,25 @@ ap.add_argument("--only", default=None, help="comma-separated dates (YYYY-MM-DD)
 ap.add_argument("--set", action="append", default=[], metavar="PARAM=VALUE",
                 help="override one parameter of the chosen set (repeatable), e.g. --set op_dispatch_delay=60; "
                      "combine with --name so the run gets its own folder")
+ap.add_argument("--model", choices=MODELS, default=None,
+                help="model variant (calibration_params.MODEL_SETTINGS); default: the study's model (its model.json, "
+                     "written by the calibration script), else full. A model other than full is appended to the "
+                     "default folder name")
 ARGS = ap.parse_args()
 ONLY_DATES = set(ARGS.only.split(",")) if ARGS.only else None
 
+
+def study_model(study):
+    """Model variant a calibration study ran with (model.json); studies from before model.json used the full model."""
+    path = PROJECT_ROOT / "calibration_outputs" / study / "model.json"
+    return json.loads(path.read_text())["model"] if path.exists() else "full"
+
+
+MODEL = ARGS.model or (study_model(ARGS.study) if ARGS.params != "hand" else "full")
+
 calibration_study_folder_name = ARGS.name or f"vali_fit_of_{ARGS.study}_" \
-    f"{'trial' + ARGS.params if ARGS.params.isdigit() else ARGS.params}_{ARGS.dates}"
+    f"{'trial' + ARGS.params if ARGS.params.isdigit() else ARGS.params}_{ARGS.dates}" \
+    f"{'' if MODEL == 'full' else '_' + MODEL}"
 
 fleetpy_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot.csv"
 fleetpy_const_config_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/constant_config_depot_cali_sc_1.csv"
@@ -375,7 +389,7 @@ def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
 
 def update_csv_with_train_x(params):
     # params: dict name -> value; Phase 3 structure (FIXED_SETTINGS) included -- see calibration_params.py
-    write_parameters(params, fleetpy_const_config_input_file_path, fleetpy_edge_input_file_path)
+    write_parameters(params, fleetpy_const_config_input_file_path, fleetpy_edge_input_file_path, model=MODEL)
     time.sleep(1)
 
 
@@ -485,7 +499,7 @@ if ARGS.set:
     VALI_PARAMS.update(overrides)
     info["overrides"] = overrides
 info.update({"dates": ARGS.dates, "demand_folder": fleetpy_demand_folder_path_main.name, "only": ARGS.only,
-             "params": VALI_PARAMS})
+             "model": MODEL, "model_settings": MODEL_SETTINGS[MODEL], "params": VALI_PARAMS})
 (cali_output_folder_path / "params.json").write_text(json.dumps(info, indent=2))
 logger.info(f"Validation run {calibration_study_folder_name}: {json.dumps(info)}")
 send_instruction(VALI_PARAMS)
