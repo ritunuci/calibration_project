@@ -765,3 +765,57 @@ python vali_compare_sc_3.py t65=<trial 65 run folder> c1=calibration_outputs/t65
 python docs/analysis/phase6/cancel_timing.py <trial 65 run folder> calibration_outputs/t65_tau120_th30_vali calibration_outputs/t65_tau250_th20_vali
 python parity_plot_sc_3.py calibration_outputs/t65_tau120_th30_vali      # also t65_tau250_th20_vali
 ```
+
+## 11. Error of the operator's stop-time prediction: trial 65 at 0 % and 100 % (to-do item 9, 2026-12-07)
+
+**Question.** The operator plans each stop with a predicted stop time, ceil(real × U(1 − e, 1 + e)) clipped to 10–400 s. Vehicles then stop for the real time. The error e = `max_rel_error_black_box_PUDO_duration` is fixed at 65.6 % in the constant config and is not calibrated. Phase 5 §1 found no effect beyond noise for 0, 30, 65.6 and 100 %, but only on the two quick-test dates with the Phase 3 hand setting. Does the error matter with the Phase 6 model on the 15 validation dates?
+
+**Runs.** Trial 65 on the 15 validation dates, 5 seeds, with only the error changed:
+- e0: error 0 %, so the operator knows each stop time exactly;
+- e100: error 100 %.
+
+`--set` does not cover this row, so each copy had the error set in its constant config (FleetPy's `00_config.json` of the runs confirms 0 and 100) and put back to 65.6 % afterwards. Each ran in its own copy of the repo with the same model code as on disk, in parallel, 74 min each, with no FleetPy failure and no fallback. Run folders `<scratchpad copy>/calibration_outputs/t65_pudoerr{0,100}_vali`, with parity plots (not kept in the repo).
+
+| Run | Prediction error | Validation score | Run − trial 65 (paired, ± SE) | Better than trial 65 on |
+|---|---|---|---|---|
+| e0 | 0 % | 2.414 | +0.13 ± 0.09 | 6 / 15 dates |
+| Trial 65 | 65.6 % | 2.287 | | |
+| e100 | 100 % | **2.219** | −0.07 ± 0.09 | 7 / 15 |
+
+e100 − e0: −0.20 ± 0.11, e100 better on 11 / 15 dates.
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | 0 % | 65.6 % (trial 65) | 100 % |
+|---|---|---|---|
+| Rejected % | −0.78 | −0.12 | +0.10 |
+| Peak rejected % | −1.00 | −0.62 | −0.56 |
+| Declined % | +0.58 | +0.32 | +0.29 |
+| Rides per veh-rev-h | +0.22 | +0.21 | +0.21 |
+| AM wait, s | −29 | −33 | −37 |
+| PM wait, s | −32 | −42 | −46 |
+| Off-peak wait, s | +9 | +4 | −15 |
+| p90 peak wait, s | −62 | −63 | −76 |
+| Cancelled % | −1.94 | −1.82 | −1.96 |
+| Pooled % | +1.51 | +0.97 | +1.16 |
+| Peak-wait bias < 80 s | met | met | met |
+| KPIs failing the across-date SD check (one seed, D12) | 3 of 10 | 4 of 10 | 3 of 10 |
+
+**Findings.**
+- **The error has a small effect that runs in one direction.** The score improves from 0 % to 65.6 % to 100 %, by 0.20 ± 0.11 over the whole range. Only the step from 65.6 % down to 0 % is larger than 1 SE (1.5 SE); 100 % is within noise of 65.6 %. Phase 5 §1 could not see this effect on two dates.
+- **It works mainly through rejections.** With a larger error, rejected % rises from 0.8 points below real to on target, and declines fall slightly. A likely reason is that predictions that overestimate a stop time make some insertions look infeasible, so more requests are rejected. This was not checked in the insertion code's decisions.
+- **The waits move the other way, but only a little.** With a larger error, the peak and off-peak waits get shorter (PM −32 → −46 s, off-peak +9 → −15 s, p90 −62 → −76 s). So part of the rejection gain at 100 % is given back in the waits.
+- Rides per veh-rev-h and cancellations do not change.
+
+**For the next run.**
+- **Keep the error fixed at 65.6 %.** The effect over the whole plausible range (0.2) is about the size of the spread between the top Phase 6 settings (trials 65, 38, 49: within 0.04 ± 0.13). 100 % is not better than 65.6 % beyond noise.
+- **Do not calibrate it.** Like the late cancellations in §10, it would mainly act as one more knob on rejections rather than estimate a property of the operator.
+- **Do not set it to 0 %.** That was the only change that made the fit clearly worse (+0.13 ± 0.09).
+
+Reproduce (in a copy of the repo; set `max_rel_error_black_box_PUDO_duration` in `studies/example_study/scenarios/constant_config_depot_cali_sc_1.csv` to 0, then to 100, before each run, and back to 65.60244936 after):
+```
+python vali_script_sc_3.py --dates vali --params 65 --name t65_pudoerr0_vali      # error 0 % in the constant config
+python vali_script_sc_3.py --dates vali --params 65 --name t65_pudoerr100_vali    # error 100 %
+python vali_compare_sc_3.py t65=<trial 65 run folder> e0=calibration_outputs/t65_pudoerr0_vali e100=calibration_outputs/t65_pudoerr100_vali --out <prefix>
+python parity_plot_sc_3.py calibration_outputs/t65_pudoerr0_vali      # also t65_pudoerr100_vali
+```
