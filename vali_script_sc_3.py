@@ -40,7 +40,7 @@ from ax.generation_strategy.generation_strategy import GenerationStrategy, Gener
 from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
-from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis   # Phase 4 (WI-3) objective KPIs
+from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective KPIs
 from calibration_params import write_parameters   # Phase 5: parameter set -> FleetPy inputs
 # from ax.storage.json_store.save import save_experiment
 
@@ -236,7 +236,7 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_m
             morning_peak_wait_time,
             evening_peak_wait_time,
             float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
-            float((df_user_stats["diffusion_cancelled"].sum()/num_offers_created)*100) if num_offers_created > 0 else 0.0,
+            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (diffusion or deterministic model)
             np.mean(df_user_stats["travel_time_sim"]),
             *sim_extra_kpis(df_user_stats, pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "2-0_op-stats.csv")),
         ])

@@ -459,9 +459,12 @@ G_DECISION_THRESHOLD_UPPER = "decision_threshold_upper"
 G_DECISION_THRESHOLD_LOWER = "decision_threshold_lower"
 G_MAX_DEC_TIME_DEF_LOWER_BOUND = "max_dec_time_def_state_lower_bound"
 G_ETA_UPDATE_INTERVAL = "ETA_update_interval"
-# Switch for the post-match cancellation (diffusion) model in ImmediateDecisionsSimulation; missing or empty = on.
-# False: no rider cancels after accepting an offer (deterministic-model variant)
-G_DIFFUSION_CANCELLATION = "diffusion_cancellation"
+# Post-match cancellation model in ImmediateDecisionsSimulation (write the value in lower case):
+#   diffusion      diffusion model (full model); also used when the row is missing or empty
+#   deterministic  coin with probability deterministic_user_cancel_prob, cancel at rq_time + 0.5 * offered wait
+#   none           no rider cancels after accepting an offer
+# "None" with a capital N is read as empty and gives diffusion.
+G_CANCELLATION_MODEL = "cancellation_model"
 # Phase 6 (docs/plan.md D18): time constant of the decision state in seconds; empty = the decision_feedback_rate model
 G_DECISION_TIME_CONSTANT = "decision_time_constant"
 
@@ -470,6 +473,9 @@ G_AR_CANCEL_PROB = "deterministic_user_cancel_prob"     # this is calculated as 
 G_PERCENTAGE_OF_WAITTIME_FOR_CANCEL_DUR = "per_of_wait_for_cancel_dur"  # This is the percentage of the waiting time after which the request will be considered for cancellation. For example, if this is set to 0.5, then if a request has been waiting for more than 50% of its initial offered wait time, it will be considered for cancellation.
 G_RQ_DETERMINISTIC_CANCEL = "deterministic_cancel_flag"    # Ritun added: This is a flag to indicate if the request has been cancelled by the deterministic model or not. If True, then the request has been cancelled by the deterministic model.
 G_RQ_DETERMINISTIC_CANCEL_TIMESTAMP = "deterministic_cancel_timestamp"
+# True only when the deterministic model actually cancelled the request. deterministic_cancel_flag stays True when the
+# rider was picked up before the cancel time and the cancellation was skipped.
+G_RQ_DETERMINISTIC_CANCELLED = "deterministic_cancelled"
 
 # optional input data (and output)
 # --------------------------------

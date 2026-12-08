@@ -84,6 +84,7 @@ class RequestBase(metaclass=ABCMeta):
         # self.cancel_prob_calculated = False     # Ritun: This is associated with the two stage binary logit model for cancellation
         self.cancel_later_flag = False
         self.cancel_decision_made = False        # Ritun: deterministic model draws the cancellation coin exactly once per request
+        self.deterministic_cancelled = False     # True only when the deterministic model actually cancelled the request
         self.initial_exp_wait_time_calculated = False          # Ritun added
         self.initial_exp_wait_time = None          # Ritun added
         self.expected_wait_time = None          # Ritun added
@@ -232,6 +233,7 @@ class RequestBase(metaclass=ABCMeta):
         record_dict[G_RQ_LAST_DIFFUSION_STATE_T] = self.last_diffusion_state_t
         record_dict[G_RQ_DETERMINISTIC_CANCEL] = self.cancel_later_flag
         record_dict[G_RQ_DETERMINISTIC_CANCEL_TIMESTAMP] = self.cancel_later_timestamp
+        record_dict[G_RQ_DETERMINISTIC_CANCELLED] = self.deterministic_cancelled
         record_dict[G_RQ_NO_SHOW_OUTPUT] = self.no_show
         record_dict[G_RQ_DIFFUSION_STATE_VALUES] = self.diffusion_state_values
 

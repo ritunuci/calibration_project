@@ -21,7 +21,7 @@ from ax.generation_strategy.generation_strategy import GenerationStrategy, Gener
 from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
-from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis   # Phase 4 (WI-3) objective
+from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective
 from calibration_params import write_parameters   # Phase 5: parameter set -> FleetPy inputs
 # from ax.storage.json_store.save import save_experiment
 
@@ -331,8 +331,6 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, fil
         num_offers_created = total_demand * float(df.loc["% created offers"]["MoD_0"])/100.0
         per_of_offers_declined_by_rider = (num_riders_declined / num_offers_created)*100 if num_offers_created > 0 else 0.0
 
-        mask = df_user_stats["diffusion_cancelled"]
-
         # rides_per_veh_rev_hr new calculation
         served = df_user_stats.dropna(subset=["pickup_time", "rq_time"]).copy()
         served["hour"] = (served["pickup_time"] // 3600 % 24).astype(int)
@@ -361,7 +359,7 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, fil
             evening_peak_wait_time,
             # float((morning_peak_wait_time + evening_peak_wait_time)/2),        # wait time peak
             float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
-            float((df_user_stats["diffusion_cancelled"].sum()/num_offers_created)*100) if num_offers_created > 0 else 0.0,        # % of offers cancelled
+            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (diffusion or deterministic model)
             *sim_extra_kpis(df_user_stats, df_op_stats),   # Phase 4: wait_p90_peak, peak_rejected_pct, pooled_pct
         ], dtype=float)
         file_Z_samples_raw.append(kpi_vec)

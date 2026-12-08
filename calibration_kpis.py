@@ -55,6 +55,25 @@ def pooled_share_pct(vehicle, start, end):
     return 100.0 * float(np.mean(flags)) if flags else np.nan
 
 
+def _true(col):
+    return col.astype(str).str.strip().str.lower() == "true"
+
+
+def sim_cancelled_pct(df_user_stats, num_offers_created):
+    """Riders who cancelled after accepting an offer, % of offers created, under either post-match cancellation model
+    (config row cancellation_model): diffusion_cancelled or deterministic_cancelled. Only one model runs, so at most one
+    of the columns is True; a missing column (runs from before the column existed) counts as no cancellation.
+    """
+    if num_offers_created <= 0:
+        return 0.0
+    u = df_user_stats
+    cancelled = pd.Series(False, index=u.index)
+    for col in ("diffusion_cancelled", "deterministic_cancelled"):
+        if col in u.columns:
+            cancelled |= _true(u[col])
+    return 100.0 * float(cancelled.sum()) / num_offers_created
+
+
 def _rids(x):
     return [] if pd.isna(x) or x == "" else [int(float(r)) for r in str(x).split(";") if r != ""]
 

@@ -936,6 +936,7 @@ class FleetSimulationBase:
                     #     LOG.info(f"[RID {rid}] Cancellation skipped: passenger already picked up.") # TODO: Use self.status = G_PRQS_IN_VEH from PlanRequest
                     #     continue
                     self.operators[chosen_operator].waiting_user_cancels_request(rid, sim_time)
+                    rq_obj.deterministic_cancelled = True
                     rq_obj.leave_system_time = sim_time
                     self.demand.record_user(rid)
                     del self.demand.rq_db[rid]

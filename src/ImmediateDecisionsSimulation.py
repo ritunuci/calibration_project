@@ -61,6 +61,13 @@ class ImmediateDecisionsSimulation(FleetSimulationBase):
         :param scenario_parameters: row of pandas data-frame; entries are saved as x["key"]
         """
         super().add_init(scenario_parameters)
+        # post-match cancellation model, config row cancellation_model (G_CANCELLATION_MODEL); missing or empty = diffusion
+        model = scenario_parameters.get(G_CANCELLATION_MODEL)
+        self.cancellation_model = "diffusion" if model is None else str(model).strip().lower()
+        if self.cancellation_model not in ("diffusion", "deterministic", "none"):
+            raise ValueError(f"Scenario parameter {G_CANCELLATION_MODEL} = {model!r}; "
+                             f"use diffusion, deterministic or none")
+        LOG.info(f"post-match cancellation model: {self.cancellation_model}")
 
     def step(self, sim_time):
         """This method determines the simulation flow in a time step.
@@ -103,15 +110,18 @@ class ImmediateDecisionsSimulation(FleetSimulationBase):
         # # 4a) Ritun added: Extra step to check and remove "Cancel Later" requests
         # self.cancel_later_request_removal(sim_time, self.time_step)
 
-        # 4b) Ritun added: Diffusion model for passenger request cancellation
-        # Switched by the config row diffusion_cancellation (G_DIFFUSION_CANCELLATION); missing or empty = on
-        if self.scenario_parameters.get(G_DIFFUSION_CANCELLATION) is not False:
+        # Post-match cancellation, chosen by the config row cancellation_model (see add_init); at most one model runs
+        # 4b) Ritun added: Diffusion model for passenger request cancellation (full model)
+        if self.cancellation_model == "diffusion":
             self._check_request_cancellations_diffusion_model(sim_time)
 
-        # 4c) Ritun added: This is a deterministic model for post-match passenger request cancellation only for scenario 1 and 2 in the calibbration paper. It is based on the probability of cancellation of a request after a certain time threshold. 
-        # The threshold is defined by the parameter G_AR_MAX_DEC_T. If the request has been waiting for more than G_AR_MAX_DEC_T, it will be cancelled with a certain probability defined by the parameter G_AR_CANCEL_PROB.
-        # self._check_request_cancellations_deterministic_model(sim_time)   # Ritun: To activate/deactivate this model for passenger request cancellation, uncomment/comment this line.
-        # self.cancel_later_request_removal(sim_time, self.time_step)
+        # 4c) Ritun added: Deterministic model for post-match passenger request cancellation (deterministic model).
+        # Each waiting request with an offer draws one coin with probability G_AR_CANCEL_PROB; a request that draws
+        # "cancel" is flagged with cancel time rq_time + 0.5 * offered wait, and is removed at that time unless the
+        # rider is already in the vehicle.
+        elif self.cancellation_model == "deterministic":
+            self._check_request_cancellations_deterministic_model(sim_time)
+            self.cancel_later_request_removal(sim_time, self.time_step)
 
         # 5)
         for op in self.operators:
