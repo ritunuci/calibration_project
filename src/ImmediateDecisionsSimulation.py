@@ -104,7 +104,9 @@ class ImmediateDecisionsSimulation(FleetSimulationBase):
         # self.cancel_later_request_removal(sim_time, self.time_step)
 
         # 4b) Ritun added: Diffusion model for passenger request cancellation
-        self._check_request_cancellations_diffusion_model(sim_time)   # Ritun: To activate/deactivate the diffusion model for passenger request cancellation, uncomment/comment this line.
+        # Switched by the config row diffusion_cancellation (G_DIFFUSION_CANCELLATION); missing or empty = on
+        if self.scenario_parameters.get(G_DIFFUSION_CANCELLATION) is not False:
+            self._check_request_cancellations_diffusion_model(sim_time)
 
         # 4c) Ritun added: This is a deterministic model for post-match passenger request cancellation only for scenario 1 and 2 in the calibbration paper. It is based on the probability of cancellation of a request after a certain time threshold. 
         # The threshold is defined by the parameter G_AR_MAX_DEC_T. If the request has been waiting for more than G_AR_MAX_DEC_T, it will be cancelled with a certain probability defined by the parameter G_AR_CANCEL_PROB.

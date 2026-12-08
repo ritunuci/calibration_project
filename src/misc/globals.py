@@ -459,6 +459,9 @@ G_DECISION_THRESHOLD_UPPER = "decision_threshold_upper"
 G_DECISION_THRESHOLD_LOWER = "decision_threshold_lower"
 G_MAX_DEC_TIME_DEF_LOWER_BOUND = "max_dec_time_def_state_lower_bound"
 G_ETA_UPDATE_INTERVAL = "ETA_update_interval"
+# Switch for the post-match cancellation (diffusion) model in ImmediateDecisionsSimulation; missing or empty = on.
+# False: no rider cancels after accepting an offer (deterministic-model variant)
+G_DIFFUSION_CANCELLATION = "diffusion_cancellation"
 # Phase 6 (docs/plan.md D18): time constant of the decision state in seconds; empty = the decision_feedback_rate model
 G_DECISION_TIME_CONSTANT = "decision_time_constant"
 

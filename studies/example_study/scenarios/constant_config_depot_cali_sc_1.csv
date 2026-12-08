@@ -56,6 +56,7 @@ decision_threshold_upper,106.07
 decision_threshold_lower,-106.07
 max_dec_time_def_state_lower_bound,-7
 ETA_update_interval,20
+diffusion_cancellation,TRUE
 ##4,Fleet configuration
 op_act_fs_file,example_active_fleetsize.csv
 op_dyn_fs_method,TimeBasedFS
