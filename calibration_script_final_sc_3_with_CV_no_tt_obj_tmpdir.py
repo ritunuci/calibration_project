@@ -144,6 +144,14 @@ N_BATCH = 40                 # number of BO trials after the Sobol warm start (P
 TOTAL_TRIALS = N_TRAIN_SOBOL + N_BATCH
 BATCH_SIZE = 1               # keep sequential generation/evaluation
 
+# FleetPy failures (docs/plan.md, to-do item 6). A date on which FleetPy fails is rerun with the same inputs up to
+# FLEETPY_RETRIES times; if it still fails, the whole trial is marked failed in Ax (not scored) and logged in
+# failed_trials.csv. Failed trials do not use up the trial budget: Ax proposes a replacement. The study stops once
+# more than MAX_FAILED_TRIALS trials have failed, since that points to a systematic problem.
+# (Phase 6 instead reran a failed date with the fleet at 0.5 of the active fleet and scored the trial as usual.)
+FLEETPY_RETRIES = 1
+MAX_FAILED_TRIALS = 5
+
 # ----------------------------------------------------------------------------------------------------------------------
 # Convergence monitoring settings
 # ----------------------------------------------------------------------------------------------------------------------
@@ -250,6 +258,19 @@ no_improve_count = 0
 
 timing_log_path = cali_output_folder_path / "indiv_call_timings_eval.csv"
 convergence_log_path = cali_output_folder_path / "convergence_log.csv"
+failed_trials_path = cali_output_folder_path / "failed_trials.csv"   # to-do item 6: trials marked failed in Ax
+
+
+def log_failed_trial(trial_index, stage_name, iteration_type, parameters, error):
+    """Append one row for a trial marked failed in Ax to failed_trials.csv (parameters, date and error)."""
+    row = {"trial_index": trial_index, "stage": stage_name, "iteration_type": iteration_type,
+           "date_file": getattr(error, "file_name", ""), "day": getattr(error, "day", ""),
+           "error": str(getattr(error, "error", error))[:500], **parameters}
+    pd.DataFrame([row]).to_csv(failed_trials_path, mode="a", header=not failed_trials_path.exists(), index=False)
+
+
+def count_failed_trials():
+    return len(pd.read_csv(failed_trials_path)) if failed_trials_path.exists() else 0
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Extra utility functions for Scenario 2 calibration
@@ -265,23 +286,26 @@ def safe_std(series, default=120):
 # ----------------------------------------------------------------------------------------------------------------------
 # Simulation / KPI functions
 # ----------------------------------------------------------------------------------------------------------------------
+class FleetPyRunFailed(RuntimeError):
+    """FleetPy failed on one date even after FLEETPY_RETRIES reruns; the trial is marked failed, not scored."""
+    def __init__(self, file_name, day, error):
+        super().__init__(f"FleetPy failed for {file_name} of {day}: {error}")
+        self.file_name, self.day, self.error = str(file_name), str(day), str(error)
+
+
 def run_fleetpy_replications(file_name, day, active_fleetsize_path):
-    # runs one FleetPy replication and returns raw KPI vector
-    try:
-        subprocess.run(["/data/homezvol2/rituns/.conda/envs/fleetpy_hpc/bin/python", "run_examples.py"], check=True)
-        # subprocess.run(["C:/Users/ritun_uci/.conda/envs/fleetpy_Ax_client/python", "run_examples.py"], check=True)
-    except Exception as e:
-        # print(f"{Fore.GREEN}FleetPy failed for {str(file_name)} of {day}: {e},\n "
-        #         f"Retrying with fleet fraction = 0.5 for all times...{Style.RESET_ALL}")
-        logger.info(f"{Fore.GREEN}FleetPy failed for {str(file_name)} of {day}: {e},\n "
-                f"Retrying with fleet fraction = 0.5 for all times...{Style.RESET_ALL}")
-        df_fix = pd.read_csv(active_fleetsize_path)
-        df_fix.iloc[:, 1] = 0.5
-        df_fix.to_csv(active_fleetsize_path, index=False)
-        time.sleep(1)
-        subprocess.run(["/data/homezvol2/rituns/.conda/envs/fleetpy_hpc/bin/python", "run_examples.py"], check=True)
-        # subprocess.run(["C:/Users/ritun_uci/.conda/envs/fleetpy_Ax_client/python", "run_examples.py"], check=True)
-        logger.info(f"{Fore.GREEN}FleetPy retry successful for {str(file_name)} of {day} with fleet fraction = 0.5 for all times{Style.RESET_ALL}")
+    # runs FleetPy (all seeds) for one date; raises FleetPyRunFailed if it keeps failing (to-do item 6)
+    for attempt in range(FLEETPY_RETRIES + 1):
+        try:
+            subprocess.run(["/data/homezvol2/rituns/.conda/envs/fleetpy_hpc/bin/python", "run_examples.py"], check=True)
+            # subprocess.run(["C:/Users/ritun_uci/.conda/envs/fleetpy_Ax_client/python", "run_examples.py"], check=True)
+            break
+        except Exception as e:
+            logger.warning(f"{Fore.YELLOW}FleetPy failed for {str(file_name)} of {day} "
+                           f"(attempt {attempt + 1} of {FLEETPY_RETRIES + 1}): {e}{Style.RESET_ALL}")
+            if attempt == FLEETPY_RETRIES:
+                raise FleetPyRunFailed(file_name, day, e) from e
+            time.sleep(5)
     time.sleep(1)
 
 
@@ -1185,7 +1209,11 @@ logger.info(
 # --------------------------------------------------------------------------------------------------
 bo_patience_reset_done = start_trial_number > N_TRAIN_SOBOL + 1
 
-for i in range(start_trial_number, TOTAL_TRIALS + 1):
+# i = number of the next completed trial. A failed trial (FleetPyRunFailed) does not advance i, so it does not use up
+# the trial budget, and i stays equal to (completed trials + 1) as on resume. Ax does not count failed trials towards
+# the Sobol step's num_trials either, so it proposes a replacement Sobol point.
+i = start_trial_number
+while i <= TOTAL_TRIALS:
     # --- Sobol → BO transition: compute stds and rebuild AxClient on consistent scale ---
     # The flag-file check ensures this runs exactly once; a post-rebuild resume skips it.
     if i > N_TRAIN_SOBOL and not ax_client_rebuilt_flag_path.exists():
@@ -1208,7 +1236,20 @@ for i in range(start_trial_number, TOTAL_TRIALS + 1):
 
     logger.info(f"{stage_name} trial {i}/{TOTAL_TRIALS}: {parameters}")
 
-    value = f_total(parameters, iteration_type=iteration_type)
+    try:
+        value = f_total(parameters, iteration_type=iteration_type)
+    except FleetPyRunFailed as e:
+        # to-do item 6: do not score a trial with a missing date; mark it failed so the optimizer does not learn from it
+        ax_client.log_trial_failure(trial_index=trial_index)
+        log_failed_trial(trial_index, stage_name, iteration_type, parameters, e)
+        n_failed = count_failed_trials()
+        logger.warning(f"{Fore.YELLOW}Trial {i} (Ax index {trial_index}) marked FAILED: {e}. "
+                       f"Failed trials so far: {n_failed} (limit {MAX_FAILED_TRIALS}).{Style.RESET_ALL}")
+        save_live_progress(ax_client)
+        if n_failed > MAX_FAILED_TRIALS:
+            raise RuntimeError(f"More than {MAX_FAILED_TRIALS} failed trials (see {failed_trials_path}); "
+                               f"stopping the study to check the FleetPy errors.") from e
+        continue
 
     ax_client.complete_trial(
         trial_index=trial_index,
@@ -1242,6 +1283,8 @@ for i in range(start_trial_number, TOTAL_TRIALS + 1):
             f"for {CONVERGENCE_PATIENCE} BO trials."
         )
         break
+
+    i += 1
 
 overall_end_time = time.time()
 overall_duration = overall_end_time - overall_start_time

@@ -691,3 +691,77 @@ python vali_script_sc_3.py --dates vali --params 65 --name t65_delay60_allday_va
 python vali_compare_sc_3.py t65=<trial 65 run folder> d0=calibration_outputs/t65_delay0_allday_vali d60=calibration_outputs/t65_delay60_allday_vali --out <prefix>
 python parity_plot_sc_3.py calibration_outputs/t65_delay0_allday_vali      # also t65_delay60_allday_vali
 ```
+
+## 10. What realistic cancellation timing costs: trial 65 with early cancellations (to-do item 4, 2026-12-07)
+
+**Question.** No Phase 6 setting cancels at realistic times. Trial 65 (`decision_threshold` 100, `decision_time_constant` 600 s) puts 98 % of its cancellations at the 1800 s window end, against a real median of 180 s (§7). The objective has no timing KPI. How much score does realistic timing cost, and through which KPIs?
+
+**Runs.** Trial 65 on the 15 validation dates, 5 seeds, with only the two timing parameters changed. Everything else stays at trial 65's values.
+- C1: time constant 120 s, threshold 30 (`--set decision_time_constant=120 --set decision_threshold=30`). This is the setting planned in item 4, as in test C1 of §3.
+- C2: time constant 250 s, threshold 20 (test C2 of §3).
+
+Each ran in its own copy of the repo with the same code as on disk, in parallel, about 80 min each, with no FleetPy failure and no fallback. Run folders `<scratchpad copy>/calibration_outputs/t65_tau120_th30_vali` and `t65_tau250_th20_vali`, with parity plots (not kept in the repo).
+
+| Run | Time constant / threshold | Validation score | Run − trial 65 (paired, ± SE) | Better than trial 65 on |
+|---|---|---|---|---|
+| Trial 65 (calibrated) | 600 s / 100 | **2.287** | | |
+| C1 | 120 s / 30 | 2.899 | **+0.61 ± 0.15** | 0 / 15 dates |
+| C2 | 250 s / 20 | 2.795 | **+0.51 ± 0.16** | 3 / 15 |
+
+C2 − C1: −0.10 ± 0.09, C2 better on 9 / 15 dates. C1 − trial 65 per date runs from +0.03 (2024-03-28) to +2.09 (2024-04-25).
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | Trial 65 | C1 | C2 |
+|---|---|---|---|
+| Rejected % | **−0.12** | −2.00 | −1.99 |
+| Peak rejected % | **−0.62** | −3.96 | −3.83 |
+| Declined % | +0.32 | +0.29 | +0.37 |
+| Rides per veh-rev-h | **+0.21** | +0.29 | +0.30 |
+| AM wait, s | −33 | −23 | **−11** |
+| PM wait, s | −42 | −22 | **−8** |
+| Off-peak wait, s | +4 | +15 | **+3** |
+| p90 peak wait, s | −63 | −67 | −68 |
+| Cancelled % | −1.82 | −1.72 | −1.69 |
+| Pooled % | **+0.97** | +3.64 | +3.19 |
+| Peak-wait bias < 80 s | met | met | met |
+| KPIs failing the across-date SD check (one seed, D12) | 4 of 10 | 4 of 10 | 5 of 10 |
+
+In C1 and C2, rejected % and peak rejected % fail the SD check (SD ratio 0.47 and 0.45–0.47, trial 65: 0.81 and 0.77). In trial 65, PM wait and rides per veh-rev-h fail it instead.
+
+Cancellation times (seed 42, `cancel_timing.py`):
+
+| | Trial 65 | C1 | C2 | Real (15 dates) |
+|---|---|---|---|---|
+| Cancellations | 330 | 342 | 353 | 466 |
+| Median, s | 1800 | 108 | 124 | 180 |
+| % within 60 s | 0 | 23 | 9 | 40 |
+| % within 200 s | 0 | 67 | 69 | 53 |
+| % within 600 s | 0 | 80 | 88 | 78 |
+| % within 1200 s | 0 | 87 | 94 | 92 |
+| % at the window end (1800 s) | 98 | 11 | 2 | – |
+| Mean time to cancel, s | 1794 | 393 | 282 | |
+| Rider-hours waiting before cancelling (sum over the dates) | 165 | 37 | 28 | |
+
+**Findings.**
+- **Both settings bring the timing close to real.** C1 is nearer on the early cancellations (23 vs 40 % within 60 s), C2 on the tail (88 vs 78 % within 600 s). As in §3, no single setting matches both the early mass and the tail.
+- **The share of riders who cancel hardly changes** (−1.7 to −1.8 points from real in all three). What changes is how long the riders who cancel stay in the system: about 30 min each in trial 65, about 5–7 min in C1 and C2.
+- **The cost is in rejections.** With early cancellations, rejected % drops by 1.9 points and peak rejected % by 3.2–3.3, to 2 and 4 points below real. Pooling rises by 2.2–2.7 points and rides per veh-rev-h by 0.08–0.09. Waits move closer to real, most of all in C2 (AM −11, PM −8 s), but this gain is small against the rejections. Every date gets worse in C1. The loss is largest on the busy days, where trial 65 already rejected too few: on 2024-04-25, 2024-04-30 and 2024-02-29 the rejected % error goes from −1.9, −2.2 and −0.9 to −6.2, −6.5 and −4.0 points (C1; peak rejected % from −4.1, −4.9, −2.2 to −12.5, −10.7, −8.0). 2024-04-25 alone adds 2.1 to the score.
+- **So trial 65's rejection fit relies on the late cancellations.** A rider who will cancel at 1800 s keeps a place in a vehicle's plan for half an hour. That most likely blocks the insertion of other riders, so they are rejected. With early cancellations that capacity is freed. The mechanism was not checked in the vehicle plans; the evidence is that only rejections, pooling and rides per veh-rev-h move while the cancellation share stays the same. It is the same mechanism as in §3, from the other side: there, slowing cancellations from seconds to about 100 s raised rejections.
+- **This explains why the calibration pushed the threshold to its 100 upper bound and the time constant towards 600 s (§2, §7).** Late cancellations act as a capacity sink that the objective rewards with correct rejections, and no KPI sees the timing (§6, trials 58 and 64 in §7). The cancellation model therefore takes part in the hard-day question (D14): on busy days trial 65 gets its rejections partly from riders who are about to cancel, not from a real capacity limit.
+- **+0.5 to +0.6 is an upper bound on the cost.** All other parameters stay at trial 65's values. A calibration with early cancellations would have to recover the 2 points of rejections elsewhere, for example through `op_max_wait_time` or the dispatch delay. Whether it can, without breaking the waits, is the open question.
+
+**For the next run.**
+- Bound the cancellation parameters so that cancellations come early, for example `decision_threshold` 10–50 and `decision_time_constant` 60–300 s (both settings above lie inside), and let the calibration rebalance the other parameters. With the current ranges it will choose the window end again.
+- A timing KPI alone is the weaker route. To keep the optimizer away from the window end, it would have to outweigh a score gain of about 0.5. It can be added on top of the bounds.
+- If the rerun cannot recover the rejections with early cancellations, that is itself a finding: the model misses a capacity loss on busy days that the late cancellations now stand in for (D14).
+- The choice between the bounds and a timing KPI is the user's (to-do item 4).
+
+Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
+```
+python vali_script_sc_3.py --dates vali --params 65 --name t65_tau120_th30_vali --set decision_time_constant=120 --set decision_threshold=30
+python vali_script_sc_3.py --dates vali --params 65 --name t65_tau250_th20_vali --set decision_time_constant=250 --set decision_threshold=20
+python vali_compare_sc_3.py t65=<trial 65 run folder> c1=calibration_outputs/t65_tau120_th30_vali c2=calibration_outputs/t65_tau250_th20_vali --out <prefix>
+python docs/analysis/phase6/cancel_timing.py <trial 65 run folder> calibration_outputs/t65_tau120_th30_vali calibration_outputs/t65_tau250_th20_vali
+python parity_plot_sc_3.py calibration_outputs/t65_tau120_th30_vali      # also t65_tau250_th20_vali
+```
