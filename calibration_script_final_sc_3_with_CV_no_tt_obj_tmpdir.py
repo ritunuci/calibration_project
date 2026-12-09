@@ -35,12 +35,18 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 calibration_study_folder_name = "calibration_sc_3_phase6-recalibration_Nov_21st_no_tt_obj_claude"
 # calibration_study_folder_name = "testing_TBD"
 
-# Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model) or deterministic. A
-# deterministic study gets "_deterministic" appended to the folder name; pass the same --model when resuming.
+# Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model) or deterministic. Without
+# --study, a deterministic study gets "_deterministic" appended to the folder name above. --study sets the folder name
+# as given (the HPC job scripts pass it, so the job and the script always use the same folder). Pass the same --model
+# when resuming: the script stops if the study folder was started with another model.
 _ap = argparse.ArgumentParser(description="Calibrate FleetPy (scenario 3) with Ax.")
 _ap.add_argument("--model", choices=MODELS, default="full", help="model variant, see calibration_params.MODEL_SETTINGS")
-MODEL = _ap.parse_args().model
-if MODEL != "full":
+_ap.add_argument("--study", default=None, help="study folder name in calibration_outputs/ (default: set in the script)")
+_args = _ap.parse_args()
+MODEL = _args.model
+if _args.study:
+    calibration_study_folder_name = _args.study
+elif MODEL != "full":
     calibration_study_folder_name += f"_{MODEL}"
 
 fleetpy_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot.csv"
@@ -52,6 +58,18 @@ fleetpy_replication_output_path = PROJECT_ROOT / "studies/example_study/results/
 raw_requests_folder_path = PROJECT_ROOT / "raw_rq_files_3_3_ODT_bins"           # Change this
 
 cali_output_folder_path = PROJECT_ROOT / "calibration_outputs" / calibration_study_folder_name
+# A study that already has trials keeps its model; checked before anything is written into the folder. Studies from
+# before model.json (Phase 6 and earlier) used the full model.
+_model_path = cali_output_folder_path / "model.json"
+if _model_path.exists():
+    _study_model = json.loads(_model_path.read_text())["model"]
+elif (cali_output_folder_path / "convergence_log.csv").exists():
+    _study_model = "full"
+else:
+    _study_model = MODEL
+if _study_model != MODEL:
+    raise SystemExit(f"Study {calibration_study_folder_name} was started with --model {_study_model}, "
+                     f"not {MODEL}; pass --model {_study_model} or use another --study")
 os.makedirs(cali_output_folder_path, exist_ok=True)
 
 ODT_bins_std_folder_path = cali_output_folder_path / "files_for_ODT_bins_std_cal"
@@ -272,8 +290,8 @@ assert list(param_bounds) == param_names, "param_bounds must list the parameters
 # Record the fixed parameters with the study, so vali_script_sc_3.py can rebuild full parameter sets from the logs
 with open(cali_output_folder_path / "fixed_params.json", "w") as _fp:
     json.dump(FIXED_PARAMS, _fp, indent=2)
-# ... and the model variant, so vali_script_sc_3.py validates the study with the same model
-with open(cali_output_folder_path / "model.json", "w") as _fp:
+# ... and the model variant, so vali_script_sc_3.py validates the study with the same model (checked at the top)
+with open(_model_path, "w") as _fp:
     json.dump({"model": MODEL, "settings": MODEL_SETTINGS[MODEL]}, _fp, indent=2)
 
 ax_parameters = [

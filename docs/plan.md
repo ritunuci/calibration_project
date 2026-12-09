@@ -131,6 +131,44 @@ Started 2026-12-04. The Phase 6 calibration will be run again. The items below a
 
 **Revision (2026-11-22).** Back to the constant in the maximum ride time (switch off), with `const_PUDO_duration` fixed at 30 s and the `op_detour_time_factor` lower bound widened from 30 to 15. Reasons: Phase 5 put the constant at its 30 s lower bound in 9 of the 10 best trials, so a fixed 30 s loses little, and the detour factor alone can tighten the allowance further; this is also how the original FleetPy branch `santiago/stochastic_and_heterogeneous_pudo_duration` builds the maximum ride time. The switch stays in the code (off by default); the local tests in [phase6/findings.md](analysis/phase6/findings.md) §1 record its effect.
 
+## Full vs deterministic model study
+
+Branch `deterministic-model` (started 2026-12-08). Shared code changes are made on `phase6-recalibration` and merged into `deterministic-model`, so both models run on the same code.
+
+**Hypothesis.** The calibrated full model performs better on the 15 validation dates than the calibrated deterministic model, because it is more detailed.
+
+**The two models.** The full model is the Phase 6 model. The deterministic model is the same code with four stochastic components switched off. `--model full|deterministic` in the calibration and validation scripts writes the rows in `calibration_params.MODEL_SETTINGS` into the constant config before every run (the full model's rows too, so a run never inherits the other model's settings). Default `full`: the same inputs as Phase 6, byte for byte; trial 65 on 2024-01-30 is reproduced exactly.
+
+| Component | Config rows | Full model | Deterministic model |
+|---|---|---|---|
+| Travel times | `stochastic_tt` | TRUE: random travel times (CVs per highway group) | FALSE: vehicles drive the hourly expected travel times the operator plans with (`time_*/operator_exp_tt.csv`), no random draws |
+| Stop times | `column_PUDO_duration_boarding` / `_alighting`, `max_rel_error_black_box_PUDO_duration` | each rider's real boarding and alighting time; operator predicts them with ±65.6 % error | columns empty: every pickup takes `op_const_boarding_time` (= `const_PUDO_duration`), every drop-off 30 s (hard-coded, intended); prediction error 0 |
+| Cancellation after accepting | `cancellation_model` | `diffusion` | `deterministic`: each accepted rider cancels with probability `deterministic_user_cancel_prob` = 0.07997 (from the data), at request time + 0.5 × offered wait, unless already picked up |
+| No-shows | `no_show_feature` | TRUE: real no-shows do not show up | FALSE: they ride |
+
+Unchanged in both: rider decline stays stochastic (`base_slope`); real cancellers and no-shows stay in the demand (user's choice); `insertion_with_heterogenous_PUDO_duration` TRUE (`FIXED_SETTINGS`). Cancellations are counted with `calibration_kpis.sim_cancelled_pct` (`diffusion_cancelled` or `deterministic_cancelled`; the old `deterministic_cancel_flag` also stays True when the rider was picked up before the cancel time).
+
+**Calibration (decided 2026-12-08).** Same objective (the 10 Phase 6 KPIs, fixed tolerances), 48 calibration dates, seeds 42–46, 25 Sobol + 40 BO, Ax seed 42. One procedural difference from Phase 6: a failed FleetPy date is retried once and the trial is then marked failed (Phase 6 used a half-fleet fallback in two evaluations). Free parameters of the deterministic model (6; the full model has 9):
+
+| Parameter | Bounds | Note |
+|---|---|---|
+| `op_max_wait_time` | 1700–2700 s | as Phase 6 |
+| `op_detour_time_factor` | 15–70 | as Phase 6 |
+| `const_PUDO_duration` | 30–300 s | every pickup's stop time in this model (in the full model it only sets the maximum ride time, fixed at 30 s, D7). Real boarding times: mean ~52 s, median ~33 s; the user expects a higher calibrated value. It also sets the maximum ride time, (direct + constant) × (1 + detour factor / 100); the free detour factor can offset that |
+| `rider_decline_base` | 0.05–0.20 | as Phase 6 |
+| `op_dispatch_delay` (peak) | 60–200 s | as Phase 6 |
+| `op_dispatch_delay_offpeak` | 0–120 s | as Phase 6 |
+
+Fixed: decline slope 0.0075 per min and max 1.0, as in the full model (D8: when free, the optimizer flattens the slope). `deterministic_user_cancel_prob` stays at 0.07997 and is never calibrated (user): the deterministic cancellation model is there to include cancellations for a fair comparison, not to fit them, so the cancellation KPI has no lever and is expected to stay nearly flat. It applies to accepted riders, so the simulated rate per offer runs below the real ~7 % (6.1–6.7 % in the one-date test with trial 65's parameters); that gap is built in. The CVs, `no_show_wait_time` and the diffusion parameters are unused by the deterministic model; they keep Phase 6 / trial 65 values only because `write_parameters` writes their rows.
+
+**Comparison (decided 2026-12-08).**
+- Full model: the current Phase 6 study `calibration_sc_3_phase6-recalibration_Nov_22nd_no_tt_obj_claude`, not the planned rerun (item 8 of the to-do list). If the rerun is done, the deterministic model is recalibrated with the same updates.
+- Trials: the top 3 by calibration score of each model, all validated on the 15 validation dates (5 seeds) and all reported; no choosing among them on validation scores. Full model: trials 43 (2.709), 65 (2.774), 47 (2.779), already validated (2.396, 2.287, 2.472). Trial 38 ranks 18th.
+- Reported: paired per-date score difference ± SE, KPI bias, across-date SD check (as in Phase 6).
+- **Open, to be decided when the deterministic calibration results are in: the decision rule.** Suggestion: the full model counts as better if the paired per-date difference exceeds 2 SE and it wins on a majority of the 15 dates; report this per trial of the top 3 and for the mean of the three; as a sensitivity check, the same scores without the cancellation KPI, where the deterministic model has the built-in gap above.
+
+**Launch (HPC).** Job script `calibration_HPC_sc_3_deterministic_tmpdir.sub`: the same as the Phase 6 job except `MODEL=deterministic`, `STUDY_NAME` (`calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude`; change the day to the launch date if wanted), the job and log names, and `python -u ... --model "$MODEL" --study "$STUDY_NAME"`. The study name is set only in the job script. The calibration script records the model in the study's `model.json` and stops if a study is resumed with another model (studies without `model.json` count as full). Before submitting: update the HPC clone to the latest `deterministic-model` (or `phase6-recalibration`), and check that `data/demand/example_demand/matched/example_network` holds the 48 calibration dates, as for the Phase 6 job. Validation afterwards: `vali_script_sc_3.py --study <study> --params <trial>` for each of the top 3 trials; it reads the model from `model.json`.
+
 ## Appendix: work item details
 
 Baseline reference (trial 32, 2024-05-30, 5 seeds): rejected 2.9 % (real 6.6), declined 25.3 % (24.8), wait AM/PM/off
