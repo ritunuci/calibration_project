@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=sc_3
+#SBATCH --job-name=sc_3_claude
 #SBATCH -A HYLANDM_LAB
 #SBATCH -p standard
 #SBATCH --nodes=1
@@ -8,8 +8,8 @@
 #SBATCH --mem=36G
 #SBATCH --time=12-00:00:00
 #SBATCH --tmp=10G
-#SBATCH --output=/data/homezvol2/rituns/slurm-sc3-%j.out
-#SBATCH --error=/data/homezvol2/rituns/slurm-sc3-%j.err
+#SBATCH --output=/data/homezvol2/rituns/slurm-sc3-claude-%j.out
+#SBATCH --error=/data/homezvol2/rituns/slurm-sc3-claude-%j.err
 
 set -Eeuo pipefail
 
