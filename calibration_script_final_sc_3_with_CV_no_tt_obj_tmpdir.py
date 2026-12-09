@@ -226,12 +226,46 @@ FIXED_PARAMS = {
     "CV_group_3_peak": 0.30,
     "CV_group_3_offpeak": 0.20,
 }
-assert not set(FIXED_PARAMS) & set(param_names), "a parameter cannot be both free and fixed"
-assert list(param_bounds) == param_names, "param_bounds must list the parameters in param_names order"
 
 # The cancellation model's lower wait bound must stay below its upper bound (= op_max_wait_time, see
 # update_csv_with_train_x); above it the offer-quality curve degenerates into a step.
 PARAMETER_CONSTRAINTS = ["diffusion_wait_time_bound_lower <= op_max_wait_time"]
+
+# Deterministic model (--model deterministic; full vs deterministic model study, agreed with the user 2026-12-08):
+# 6 free parameters. The full model's operator, decline and dispatch parameters keep their Phase 6 bounds;
+# const_PUDO_duration is free because it is every pickup's stop time here (in the full model it only sets the max ride
+# time). The decline slope and max stay fixed as in the full model (plan.md D8). The cancel probability
+# deterministic_user_cancel_prob stays fixed at its data value (calibration_params.MODEL_SETTINGS), so the cancellation
+# KPI has no lever. The diffusion parameters are unused by this model; they keep trial 65's values only because
+# calibration_params.write_parameters writes their rows.
+if MODEL == "deterministic":
+    param_names = [
+        "op_max_wait_time",
+        "op_detour_time_factor",
+        "const_PUDO_duration",          # stop time of every pickup (s)
+        "rider_decline_base",
+        "op_dispatch_delay",
+        "op_dispatch_delay_offpeak",
+    ]
+    param_bounds = {
+        "op_max_wait_time": param_bounds["op_max_wait_time"],
+        "op_detour_time_factor": param_bounds["op_detour_time_factor"],
+        "const_PUDO_duration": (30.0, 300.0),       # real boarding times: mean ~52 s, median ~33 s
+        "rider_decline_base": param_bounds["rider_decline_base"],
+        "op_dispatch_delay": param_bounds["op_dispatch_delay"],
+        "op_dispatch_delay_offpeak": param_bounds["op_dispatch_delay_offpeak"],
+    }
+    FIXED_PARAMS = {k: v for k, v in FIXED_PARAMS.items() if k != "const_PUDO_duration"}
+    FIXED_PARAMS.update({                   # unused by the deterministic model (trial 65's values)
+        "diffusion_wait_time_bound_lower": 1602.07,
+        "decision_time_constant": 600.0,
+        "decision_threshold": 100.0,
+        "random_term_variance": 0.5,
+    })
+    PARAMETER_CONSTRAINTS = []
+
+assert not set(FIXED_PARAMS) & set(param_names), "a parameter cannot be both free and fixed"
+assert list(param_bounds) == param_names, "param_bounds must list the parameters in param_names order"
 
 # Model structure: calibration_params.FIXED_SETTINGS and MODEL_SETTINGS[MODEL], written before every evaluation
 

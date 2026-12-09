@@ -40,6 +40,7 @@ MODEL_SETTINGS = {
         "max_rel_error_black_box_PUDO_duration": 0,     # the operator predicts the stop times exactly
         "no_show_feature": "FALSE",                     # no-shows ride (they stay in the demand)
         "cancellation_model": "deterministic",          # coin with deterministic_user_cancel_prob
+        "deterministic_user_cancel_prob": 0.07997,      # from the data, never calibrated (user, 2026-12-08)
     },
 }
 MODELS = tuple(MODEL_SETTINGS)
