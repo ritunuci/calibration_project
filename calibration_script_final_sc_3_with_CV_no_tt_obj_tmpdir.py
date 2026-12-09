@@ -31,8 +31,8 @@ from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phas
 # ----------------------------------------------------------------------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent
 # Phase 6 (docs/plan.md): new model structure and parameter set -> new study folder (Phase 5 study:
-# calibration_sc_3_journal_Nov_16th_no_tt_obj_claude). Change the day to the launch date if needed.
-calibration_study_folder_name = "calibration_sc_3_phase6-recalibration_Nov_21st_no_tt_obj_claude"
+# calibration_sc_3_journal_Nov_16th_no_tt_obj_claude). Launched on the HPC 2026-11-22.
+calibration_study_folder_name = "calibration_sc_3_phase6-recalibration_Nov_22nd_no_tt_obj_claude"
 # calibration_study_folder_name = "testing_TBD"
 
 # Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model) or deterministic. Without

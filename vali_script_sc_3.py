@@ -6,7 +6,7 @@ they are backed up and restored):
   python vali_script_sc_3.py --dates cali --params best        # best trial so far of --study on the 48 calibration dates
   python vali_script_sc_3.py --dates vali --params 4           # trial 4 (trial_number in convergence_log.csv)
 Options:
-  --study NAME   calibration study folder to take trials from (default: the Phase 5 study)
+  --study NAME   calibration study folder to take trials from (default: the Phase 6 study)
   --name NAME    output folder in calibration_outputs/ (default: vali_fit_of_<study>_<params>_<dates>)
   --only D1,D2   run only these dates (for tests)
 Outputs in calibration_outputs/<name>/: <weekday>_sim.csv (seed means per date), kpis_by_seed.csv (one row per date and
