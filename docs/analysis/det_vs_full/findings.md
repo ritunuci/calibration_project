@@ -153,6 +153,51 @@ Points for a later run (not decided):
 - **Splitting the deterministic model's constant** into a stop time and a ride-time term (the original D7 option) would show how much of test B's effect comes from each role.
 - **The deterministic calibration ran 40 of 65 trials.** Its search had levelled off, so more trials would probably not change the verdict, but the budget differs from the full model's.
 
+## 6. Where could the full model do better? Ride times and cancellations (2026-12-13)
+
+The question was whether the full model could beat the deterministic model on outcomes the 10 KPIs don't score. The real data has no pickup time promised at booking, so the most direct test of the full model's randomness, promised against actual pickup, is not possible. Checked instead, on the existing validation runs (no new runs):
+
+**Ride times** (`travel_time_comparison.csv` and `ODT_bins_std.csv` of each run, left from the travel time objective): no difference between the models.
+
+| | Mean ride, sim (real 433 s) | Ride time SD within an origin–destination–time bin, sim ÷ real (median over ~216 bins) | Mean error of that SD |
+|---|---|---|---|
+| Deterministic 40 / 32 / 37 | 491 / 483 / 487 s | 0.94 / 0.94 / 0.92 | 117 / 109 / 119 s |
+| Full 43 / 65 / 47 | 489 / 483 / 483 s | 1.05 / 0.95 / 0.97 | 122 / 116 / 110 s |
+
+Probably most of the ride time variation comes from pooling (detours, other riders' stops), which both models have, and the random link times add little (not checked separately).
+
+**When riders cancel** (`cancel_timing.py`, seed 42, counted from the request; real: `TIME_OUTCOME` − `REQUEST_TIME`, minute resolution, so the within-60 s share is approximate). C1 and C2 are full trial 65 with realistic timing settings (time constant 120 s / threshold 30 and 250 s / 20); their runs no longer exist, and their figures come from [phase6/findings.md](../phase6/findings.md) §10.
+
+| | Deterministic 40 / 32 / 37 | Full 43 / 65 / 47 | C1 | C2 | Real |
+|---|---|---|---|---|---|
+| Cancellations | 381 / 388 / 370 | 322 / 330 / 346 | 342 | 353 | 466 |
+| Median, s | 409–421 | 1800 | 108 | 124 | **180** |
+| Mean, s | 442–453 | 1665–1794 | 393 | 282 | **394** |
+| % within 60 s | 4 | 0 | 23 | 9 | **40** |
+| % within 200 s | 20–21 | 0 | 67 | 69 | **53** |
+| % within 600 s | 71–74 | 0 | 80 | 88 | **78** |
+| % within 1200 s | 100 | 0–10 | 87 | 94 | **92** |
+| Largest gap to real at 60 / 200 / 600 / 1200 s, points | 35–36 | 81–92 | about 17 | about 31 | |
+| Rider-hours waiting before cancelling (sum over the dates) | 47 | 158–165 | 37 | 28 | **51** |
+
+- The calibrated full model is far the worst on timing: nearly all its cancellations come at the 1800 s window end.
+- The deterministic model (cancel at half the offered wait) gets the mean time and the total time cancelling riders spend in the system about right, but has almost no early cancellations (4 % within a minute, real 40 %).
+- A diffusion model with realistic settings (C1) halves the coin's largest gap, but also misses the early cancellations, and its cancelling riders leave the system sooner than real ones (37 against 51 rider-hours). This is the likely reason its rejections fell 2 points below real (phase 6 §10).
+
+**Cancellations from day to day** (seed means per date, 15 validation dates):
+
+| | Deterministic 40 / 32 / 37 | Full 43 / 65 / 47 | Real |
+|---|---|---|---|
+| SD of cancelled % between dates | 0.31 / 0.34 / 0.40 | 1.57 / 1.73 / 1.72 | **1.33** |
+| Correlation of cancelled % with the day's mean wait | 0.09 / −0.05 / −0.01 | 0.84 / 0.85 / 0.81 | **0.37** |
+| Correlation of cancelled % with the day's rejected % | 0.00 / −0.15 / −0.06 | 0.89 / 0.85 / 0.86 | **0.26** |
+| Correlation with real cancelled %, date by date | −0.20 / −0.09 / 0.44 | 0.23 / 0.32 / 0.38 | |
+
+- The deterministic model's cancellation rate is nearly the same every day; the full model's follows the day's load far more closely than the real rate does. Neither tracks the real rate date by date.
+- **This is a check of whole days, not of single riders.** The real cancellation rate of a day follows the day's mean wait only weakly (0.37 over 15 dates, not distinguishable from zero). That does not show that a rider's decision is independent of the wait they were offered: the real data has no offered wait, and a day's mean wait hides the differences between riders within the day. What it shows is that the day-to-day pattern a wait-driven cancellation model would add is small in this data, so a better day-level fit can't be expected to separate the two models.
+
+**Reading.** A repaired diffusion model would reproduce the cancellation timing better than the deterministic draw (largest gap about 17 against 35 points), but not the early cancellations, and on the 10 KPIs the Phase 6 tests show it costs rejections until the rest is recalibrated. Against about 5 days of HPC time for a recalibration whose likely outcome is level on the 10 KPIs, the gain is modest. Not decided.
+
 Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
 ```
 python vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude --params 40     # also 32, 37
@@ -160,5 +205,6 @@ python vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_
 python docs/analysis/det_vs_full/compare.py det40=<run> det32=<run> det37=<run> full43=<run> full65=<run> full47=<run>
 python docs/analysis/det_vs_full/mechanisms.py det40=<run> ... full47=<run>
 python vali_compare_sc_3.py det40=<run> ... full47=<run>
+python docs/analysis/det_vs_full/cancel_timing.py det40=<run> ... full47=<run>     # needs the raw request file
 python parity_plot_sc_3.py <det run> --label "Deterministic (trial 40)" --add "Full (trial 65)=<full 65 run>" --name parity_vs_full65
 ```
