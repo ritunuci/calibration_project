@@ -1,0 +1,164 @@
+# Full vs deterministic model
+
+The study setup, the hypothesis and the decision rule are in [plan.md](../../plan.md), section "Full vs deterministic model study". In short:
+- **Full model:** the Phase 6 model.
+- **Deterministic model:** the same code without random travel times, per-rider stop times, the diffusion cancellation model and no-shows. Every pickup takes the calibrated `const_PUDO_duration`, and each accepted rider cancels with the fixed probability 0.07997 at request time + 0.5 × offered wait.
+
+Both models were calibrated with the same objective (10 KPIs, fixed tolerances) on the same 48 dates and seeds. For each model the top 3 trials by calibration score were validated on the 15 validation dates with 5 seeds.
+
+## 1. Calibration of the deterministic model (2026-12-09 to 12-11)
+
+**Run.** Study `calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude` on the HPC (branch `deterministic-model` at `305249a`), 6 free parameters.
+- Job 60432617 stopped after 9 trials on a `/dfs6b` storage error, which lost trial 10. Job 60456102 resumed the study and ran trial 10 again; it scored exactly the same (3.434), so the runs repeat exactly.
+- The run stopped after **40 of the planned 65 trials** (25 Sobol + 15 BO). There were no failed dates and no retries. Mean evaluation time was 5,430 s per trial; Phase 6 took about 6,780 s.
+
+| Trial | Calibration score | `op_max_wait_time` | `op_detour_time_factor` | `const_PUDO_duration` | `rider_decline_base` | Peak / off-peak delay |
+|---|---|---|---|---|---|---|
+| 40 | **2.148** | 2060 s | 51.1 | 77 s | 0.109 | 86 / 0 s |
+| 32 | 2.150 | 2046 s | 50.7 | 64 s | 0.110 | 102 / 0 s |
+| 37 | 2.159 | 2097 s | 51.3 | 71 s | 0.114 | 91 / 0 s |
+| Full model, trial 43 (best of 65) | 2.709 | 2358 s | 52.9 | 30 s (fixed) | 0.106 | 60 / 15 s |
+
+**Findings.**
+- **The search had levelled off.** The best score has been 2.15 since trial 32, six BO trials lie within 2.148–2.218, and the last trial improved by only 0.002.
+- **The deterministic model scores 0.56 lower on the calibration dates than the full model** (2.148 against 2.709). After its first 40 trials the full model's best was 2.825, so the shorter run, if anything, works against the deterministic model.
+- **The stop time per pickup settled at 64–85 s** in the 10 best trials, above the real mean boarding time of 52 s.
+- **The peak delay settled inside its range** (86–102 s in the top 3). In the full model it sat at its 60 s lower bound in all 10 best trials.
+- **The off-peak delay went to its 0 s lower bound** in 13 of the 15 BO trials, as in the full model (to-do item 2).
+- **`op_max_wait_time` is about 300 s lower than in the full model.** The detour factor and decline base are almost the same.
+
+## 2. Validation and the verdict (2026-12-12)
+
+**Runs.** `vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude --params {40,32,37}` on the 15 validation dates, 5 seeds; the model is read from the study's `model.json`. Each run took about 48 minutes locally, with no failures, and the input files were restored afterwards. Run folders: `calibration_outputs/vali_fit_of_<study>_trial{40,32,37}_vali_deterministic`, each with `parity.png` and `parity_vs_full65.png` (overlaid with full trial 65; not in git). Full model: the existing runs of trials 43, 65 and 47 (Phase 6 findings §6–7).
+
+**Decision rule** (agreed 2026-12-12, before the comparison was run): paired by date, a model counts as better if its per-date score is lower by more than 2 SE and it wins on at least 8 of the 15 dates; otherwise no difference. The main test is the mean of the 3 trials against the mean of the 3 trials. It is also applied per rank pair. Sensitivity check: the same comparison without the cancellation KPI.
+
+In the table below, the difference is full − deterministic, per date. A positive value means the deterministic model is better.
+
+| Comparison | 10 KPIs: difference ± SE | Deterministic wins (of 15) | Verdict | Without cancellations: difference ± SE | Verdict |
+|---|---|---|---|---|---|
+| **Mean of the 3 against the mean of the 3** | **+0.46 ± 0.21 (2.2 SE)** | **12** | **deterministic better** | +0.30 ± 0.20 (1.5 SE), 10 / 15 | no difference |
+| Full 43 against deterministic 40 | +0.49 ± 0.24 (2.0 SE) | 12 | deterministic better | +0.33 ± 0.22 (1.5 SE) | no difference |
+| Full 65 against deterministic 32 | +0.40 ± 0.20 (2.0 SE) | 12 | no difference (short of 2 SE by 0.001) | +0.24 ± 0.19 (1.3 SE) | no difference |
+| Full 47 against deterministic 37 | +0.50 ± 0.23 (2.2 SE) | 12 | deterministic better | +0.33 ± 0.23 (1.4 SE) | no difference |
+
+Validation scores (10 KPIs): deterministic trial 40 1.911, trial 32 1.890, trial 37 1.976; full trial 43 2.396, trial 65 2.287, trial 47 2.472. Without the cancellation KPI: deterministic 1.85 / 1.82 / 1.94, full 2.18 / 2.07 / 2.26. In all 9 full × deterministic pairings the deterministic model wins on 9–12 of the 15 dates. The full model wins none of the 9 pairings; the three closest all involve trial 65 (1.2–2.0 SE).
+
+**Verdict: the deterministic model is better, so the hypothesis (the calibrated full model is better) is not supported.** Without the cancellation KPI the result is no difference, with the deterministic model still ahead on the mean.
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | Det 40 | Det 32 | Det 37 | Full 43 | Full 65 | Full 47 |
+|---|---|---|---|---|---|---|
+| Rejected % | +0.37 | −0.10 | −0.27 | −0.37 | −0.12 | −0.23 |
+| Declined % | +1.07 | +1.17 | +1.53 | +0.29 | +0.32 | +0.65 |
+| Rides per veh-rev-h | +0.16 | +0.20 | +0.19 | +0.20 | +0.21 | +0.18 |
+| AM wait, s | −45 | −54 | −33 | −39 | −33 | −23 |
+| PM wait, s | +29 | +10 | +51 | −61 | −42 | −56 |
+| Off-peak wait, s | +21 | +1 | +13 | +20 | +4 | +88 |
+| Cancelled % | −0.53 | −0.50 | −0.52 | −1.95 | −1.82 | −1.83 |
+| p90 peak wait, s | −3 | −35 | +34 | −90 | −63 | −78 |
+| Peak rejected % | +1.10 | +0.45 | +0.35 | −1.11 | −0.62 | −1.01 |
+| Pooled % | +1.62 | +1.56 | +1.45 | +2.42 | +0.97 | +0.83 |
+| Peak-wait bias < 80 s | met | met | met | met | met | met |
+| KPIs failing the across-date SD check (one seed, D12) | 4 / 10 | 3 / 10 | 3 / 10 | 3 / 10 | 4 / 10 | 4 / 10 |
+
+- **The deterministic model fits the busy peaks better.** PM wait, p90 peak wait and peak rejections are close to real in all three trials (PM +10 to +51 s, p90 −35 to +34 s). The full model is short on all three (PM −42 to −61 s, p90 −63 to −90 s, peak rejected −0.6 to −1.1 points).
+- **The deterministic model is worse on declines** (+1.1 to +1.5 points against +0.3 to +0.7).
+- **The parity plots** (`parity_vs_full65.png`) show the deterministic model following the real peak rejections with slope about 1.0 (full trial 65: 0.63). The full model stays about 200–300 s low on the busiest PM peaks.
+  - Cancellations follow neither model across dates. The deterministic model's are flat at about 6.5 %. Full trial 65's scatter from 2.4 to 9.2 % (per-seed SD ratio 1.46).
+- **Across-date spread:** both models fail the SD check for 3–4 of 10 KPIs. p90 peak wait and cancellations fail in all six runs.
+
+## 3. Why the deterministic model scores better
+
+**Where the gap comes from.** The table shows the mean per-date squared error per KPI (seed-mean error ÷ tolerance, squared). This is the bias part of the energy score, averaged over the 3 trials of each model.
+
+| KPI | Deterministic (3-trial mean) | Full (3-trial mean) | Full − deterministic | Share of the gap |
+|---|---|---|---|---|
+| Cancelled % | 0.49 | 1.62 | 1.12 | 39 % |
+| Rides per veh-rev-h | 1.64 | 2.09 | 0.46 | 16 % |
+| PM wait | 1.36 | 1.81 | 0.45 | 16 % |
+| Peak rejected % | 0.40 | 0.76 | 0.36 | 13 % |
+| Rejected % | 0.39 | 0.63 | 0.24 | 8 % |
+| Pooled % | 0.80 | 1.03 | 0.23 | 8 % |
+| Off-peak wait | 0.67 | 0.88 | 0.21 | 7 % (mostly full trial 47's 120 s off-peak delay) |
+| p90 peak wait | 1.05 | 1.13 | 0.08 | 3 % |
+| Declined % | 0.68 | 0.58 | −0.11 | −4 % |
+| AM wait | 1.51 | 1.32 | −0.19 | −7 % |
+| Sum | 8.99 | 11.83 | 2.85 | |
+
+The per-date gap does not follow the day's load: trial 40 against trial 65, Spearman with real peak rejected % −0.01. The largest gains are on 2024-04-30 (heavy) and 2024-03-28 (quiet).
+
+What the riders and vehicles do (seed 42, mean over the 15 dates, `mechanisms.py`):
+
+| | Det 40 | Det 32 | Det 37 | Full 43 | Full 65 | Full 47 | Real |
+|---|---|---|---|---|---|---|---|
+| Stop time per pickup | 77 s | 64 s | 71 s | rider's real boarding (mean ~52 s) | same | same | mean 52 s |
+| Served riders per date | 297 | 296 | 296 | 307 | 310 | 305 | ~299 |
+| Ride time ÷ direct time | 1.26 | 1.23 | 1.25 | 1.19 | 1.18 | 1.19 | |
+| Passengers per vehicle-hour (KPI definition) | 3.14 | 3.18 | 3.17 | 3.19 | 3.21 | 3.17 | 3.00 |
+| Cancellations per date | 25 | 26 | 25 | 21 | 22 | 23 | |
+| Median cancellation time after the request | 430 s | 403 s | 404 s | 1800 s | 1800 s | 1800 s | 180 s |
+| Cancellations at the 1800 s window end | 0 % | 0 % | 0 % | 91 % | 98 % | 78 % | |
+
+**Two causes.**
+
+1. **The full model's cancellation component is degenerate in its calibrated setting (39 % of the gap).** The calibration pushed `decision_threshold` and `decision_time_constant` to their bounds (Phase 6 findings §6–7). Most of the full model's cancellations therefore fall at the 1800 s window end: a rider cancels only if they are still waiting after 30 minutes.
+   - The cancellation rate is too low: −1.8 to −2.0 points.
+   - It tracks how many riders wait that long on a day, not real cancelling, so it varies too much between dates.
+   - The deterministic coin uses the real rate. It can't follow the dates either, but its level is right, so its error is a third of the full model's.
+   - This is not evidence that a coin is the better cancellation model. It is evidence that the diffusion model, as calibrated, is worse than the real average rate. Realistic timing in the full model costs about 2 points of rejections (findings §10 of Phase 6).
+2. **The deterministic model has a capacity lever the full model lacks** (most of the rest; tested in §4).
+   - In the deterministic model `const_PUDO_duration` is every pickup's stop time and also the constant term of the maximum ride time. The calibration set it to 64–77 s, about 25 s above the real mean boarding time. Vehicles therefore spend longer per rider: rides are 23–26 % longer than the direct trip instead of 18–19 %, and the model serves 296–297 riders instead of 305–310 (real about 299).
+   - Peaks get busier as a result, which is where the PM wait, p90 peak wait and peak rejection gains come from.
+   - In the full model the stop times come from the data and the constant is fixed at 30 s, so nothing can absorb the capacity the model overstates. That fits the long-standing excess in rides per veh-rev-h (D17) and the hard days being too mild (D14).
+   - So the calibrated 64–77 s most likely stands in for those missing capacity losses rather than being a truer stop time.
+
+A smaller factor: the full model's peak delay was held at its 60 s lower bound (to-do item 1), while the deterministic model found 86–102 s.
+
+## 4. Test B: deterministic trial 40 with 30 s pickups (2026-12-12)
+
+**Question.** Does the calibrated stop time explain the deterministic model's non-cancellation advantage?
+
+**Run.** Trial 40 with `--set const_PUDO_duration=30`, everything else unchanged. This sets every pickup's stop to 30 s, below the full model's real boarding times (mean ~52 s). It also sets the ride-time constant to 30 s, which gives almost the full model's maximum ride time (detour factor 51.1 against trial 65's 51.7). So the test cannot separate the two roles of the constant. Run time 47 minutes. Folder `..._trial40_pudo30_vali_deterministic`, with `parity_vs_t40_full65.png` (all three runs overlaid).
+
+| | Det 40 (77 s) | Det 40 at 30 s | Full 65 |
+|---|---|---|---|
+| Validation score (10 KPIs) | 1.911 | 2.130 | 2.287 |
+| Without the cancellation KPI | 1.848 | 2.076 | 2.066 |
+| Served riders per date (seed 42) | 297 | 305 | 310 |
+| Ride time ÷ direct time | 1.26 | 1.15 | 1.18 |
+| Rides per veh-rev-h bias | +0.16 | +0.28 | +0.21 |
+| Rejected % / peak rejected % bias | +0.37 / +1.10 | −0.79 / −0.52 | −0.12 / −0.62 |
+| AM / PM / off-peak wait bias, s | −45 / +29 / +21 | −66 / −20 / −26 | −33 / −42 / +4 |
+| p90 peak wait bias, s | −3 | −38 | −63 |
+| Pooled % bias | +1.62 | +3.09 | +0.97 |
+| Cancelled % bias | −0.53 | −0.57 | −1.82 |
+
+Paired by date: 30 s minus 77 s +0.22 ± 0.08 (2.9 SE, worse on 11 of 15 dates). Full 65 minus 30 s: +0.16 ± 0.20 (no difference); without the cancellation KPI −0.01 ± 0.20 (equal).
+
+**Findings.**
+- **With short stops the deterministic model loses its capacity advantage and moves past the full model.** It serves more riders, rides faster than the direct-time ratio of the full model (1.15 against 1.18), carries more passengers per vehicle-hour (+0.28), rejects too few (−0.8 points), waits shorter at all times of day and pools more. The overshoot is expected: 30 s stops are shorter than the full model's real boarding times.
+- **Without the cancellation KPI, the 30 s deterministic model scores the same as the full model** (2.076 against 2.066). The non-cancellation part of the gap (0.22 for trial 40 against trial 65) comes from the calibrated stop time and ride-time constant. The random travel times, stop-time heterogeneity and no-shows make no measurable difference in either direction.
+- **With 10 KPIs, the 30 s model still scores better than trial 65 by 0.16 ± 0.20, which is its cancellation advantage.**
+
+## 5. What this means
+
+- **The comparison tests the full model in its Phase 6 calibrated form**, including a cancellation component that lands in a degenerate corner. The deterministic model wins because of (a) that cancellation component and (b) a free capacity lever, the stop time per pickup, that the full model lacks. Its simpler travel-time, stop-time and no-show treatment is not what wins.
+- **With the capacity lever removed (test B) and the cancellation KPI excluded, the two models are equal.** In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs.
+- **The deterministic model's better fit at the peaks reflects missing capacity losses that the calibrated stop time absorbs.** It doesn't show that pickups really take 64–77 s.
+
+Points for a later run (not decided):
+- **Full-model rerun (to-do item 8):** the cancellation timing (item 4) and a capacity term (D17, D14) bear directly on this result. If the full model gets them, the deterministic model is recalibrated with the same updates, as agreed.
+- **Splitting the deterministic model's constant** into a stop time and a ride-time term (the original D7 option) would show how much of test B's effect comes from each role.
+- **The deterministic calibration ran 40 of 65 trials.** Its search had levelled off, so more trials would probably not change the verdict, but the budget differs from the full model's.
+
+Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
+```
+python vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude --params 40     # also 32, 37
+python vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude --params 40 --set const_PUDO_duration=30 --name vali_fit_of_calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude_trial40_pudo30_vali_deterministic
+python docs/analysis/det_vs_full/compare.py det40=<run> det32=<run> det37=<run> full43=<run> full65=<run> full47=<run>
+python docs/analysis/det_vs_full/mechanisms.py det40=<run> ... full47=<run>
+python vali_compare_sc_3.py det40=<run> ... full47=<run>
+python parity_plot_sc_3.py <det run> --label "Deterministic (trial 40)" --add "Full (trial 65)=<full 65 run>" --name parity_vs_full65
+```
