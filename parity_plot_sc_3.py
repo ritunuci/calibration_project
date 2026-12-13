@@ -3,8 +3,11 @@ vali_script_sc_3.py; Scenario 3 only. Per-KPI stats (bias, RMSE, MAE, MAPE, R^2 
 
 Usage (from the repo root):
   python parity_plot_sc_3.py calibration_outputs/<vali_fit run folder> [--ncols 3] [--name parity]
+                             [--label LABEL] [--add LABEL=FOLDER ...]
 e.g.
   python parity_plot_sc_3.py calibration_outputs/vali_fit_of_calibration_sc_3_journal_Nov_16th_no_tt_obj_claude_trial37_vali
+  python parity_plot_sc_3.py <det run folder> --label "Deterministic (trial 40)" --add "Full (trial 65)=<full run folder>" --name parity_vs_full65
+--add overlays up to two more runs in the same panels (one color each); stats get one row per run and KPI.
 
 Writes <name>.png (600 dpi) and <name>_stats.csv into the run folder. Real KPIs come from the validation real files
 (results/real_data_for_vali_fit, outside the repo) or the calibration ones (output_for_calibration/real_data),
@@ -143,12 +146,26 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument("run", help="run folder of vali_script_sc_3.py (with tuesday/wednesday/thursday_sim.csv)")
 ap.add_argument("--ncols", type=int, default=3, help="panels per row (default 3)")
 ap.add_argument("--name", default="parity", help="output file prefix inside the run folder (default parity)")
+ap.add_argument("--label", default="Scenario 3", help="legend label of the run (default Scenario 3)")
+ap.add_argument("--add", action="append", default=[], metavar="LABEL=FOLDER",
+                help="another run folder to plot in the same panels (up to 2; repeatable). The run keeps its "
+                     "color (#C44E52); added runs take #55A868, then #DD8452")
 args = ap.parse_args()
 
 SC3 = Path(args.run)
 days = ["tuesday", "wednesday", "thursday"]
-df_total_sim_3 = pd.concat([pd.read_csv(SC3 / f"{d}_sim.csv") for d in days if (SC3 / f"{d}_sim.csv").exists()], axis=0)
-df_total_sim_3["date"] = pd.to_datetime(df_total_sim_3["date"])
+
+
+def load_sim(folder):
+    df = pd.concat([pd.read_csv(folder / f"{d}_sim.csv") for d in days if (folder / f"{d}_sim.csv").exists()], axis=0)
+    df["date"] = pd.to_datetime(df["date"])
+    return df
+
+
+df_total_sim_3 = load_sim(SC3)
+if len(args.add) > 2:
+    ap.error("at most 2 runs with --add (3 colors)")
+added = {lbl: load_sim(Path(folder)) for lbl, folder in (a.split("=", 1) for a in args.add)}
 
 # real KPIs: the folder (calibration or validation dates) that holds the run's dates
 best = None
@@ -161,11 +178,14 @@ for REAL in REAL_DIRS:
 n_match, REAL, df_total_real = best
 print(f"{SC3.name}: {len(df_total_sim_3)} sim dates, {n_match} matched in {REAL}")
 
-sims = {
-    "Scenario 1": pd.DataFrame(),   # excluded
-    "Scenario 2": pd.DataFrame(),   # excluded
-    "Scenario 3": df_total_sim_3,
-}
+# slots 1-2 (colors #DD8452, #55A868): added runs, filled from slot 2 down, else empty placeholders (excluded);
+# slot 3 (#C44E52): the run
+slots = [("Scenario 1", pd.DataFrame()), ("Scenario 2", pd.DataFrame())]
+for k, (lbl, df) in enumerate(reversed(list(added.items()))):
+    slots[1 - k] = (lbl, df)
+sims = dict(slots + [(args.label, df_total_sim_3)])
+for lbl, df in added.items():
+    print(f"  + {lbl}: {len(df)} sim dates, {df['date'].isin(df_total_real['date']).sum()} matched")
 
 metrics = [
     "percentage_rejected",
@@ -207,7 +227,7 @@ units = {
 savepath = SC3 / f"{args.name}.png"
 fig, stats = plot_parity_scatter(
     sims, df_total_real, metrics, ncols=args.ncols, titles=titles, units=units, trend=True,
-    exclude=["Scenario 1", "Scenario 2"], include=None, savepath=savepath, dpi=600,
+    exclude=[s for s in ("Scenario 1", "Scenario 2") if s not in added], include=None, savepath=savepath, dpi=600,
 )
 pd.set_option("display.width", 200)
 print(stats.round(2).to_string())
