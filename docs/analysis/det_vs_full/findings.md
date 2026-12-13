@@ -194,9 +194,30 @@ Probably most of the ride time variation comes from pooling (detours, other ride
 | Correlation with real cancelled %, date by date | −0.20 / −0.09 / 0.44 | 0.23 / 0.32 / 0.38 | |
 
 - The deterministic model's cancellation rate is nearly the same every day; the full model's follows the day's load far more closely than the real rate does. Neither tracks the real rate date by date.
-- **This is a check of whole days, not of single riders.** The real cancellation rate of a day follows the day's mean wait only weakly (0.37 over 15 dates, not distinguishable from zero). That does not show that a rider's decision is independent of the wait they were offered: the real data has no offered wait, and a day's mean wait hides the differences between riders within the day. What it shows is that the day-to-day pattern a wait-driven cancellation model would add is small in this data, so a better day-level fit can't be expected to separate the two models.
+- **This is a check of whole days, not of single riders.** The real cancellation rate of a day follows the day's mean wait only weakly (0.37 over 15 dates, not distinguishable from zero). Days differ little in their mean wait, while riders within a day differ a lot, so this says nothing about whether a rider's decision depends on their wait. The rider-level check below shows that it does.
 
-**Reading.** A repaired diffusion model would reproduce the cancellation timing better than the deterministic draw (largest gap about 17 against 35 points), but not the early cancellations, and on the 10 KPIs the Phase 6 tests show it costs rejections until the rest is recalibrated. Against about 5 days of HPC time for a recalibration whose likely outcome is level on the 10 KPIs, the gain is modest. Not decided.
+**Rider level: do riders cancel more when the wait they face is long?** (`cancel_vs_wait.py`). The real data has no offered wait, and a rider who cancels is never picked up. As a stand-in for the wait a rider faced, each rider who accepted an offer gets the median actual wait of the riders picked up who requested within ±15 min on the same day (at least 3 of them). Simulated riders (seed 42) get the same stand-in from their own run, so real and simulated are measured the same way. Odds ratio: logistic regression of cancelling on the stand-in, with AM peak / PM peak / off-peak dummies, with and without date fixed effects.
+
+| Cancelled % of accepted riders, by stand-in wait | 5–10 min | 10–15 | 15–20 | 20–25 | 25–30 | Odds ratio per +5 min (95 % CI) |
+|---|---|---|---|---|---|---|
+| Real, all 282 dates (76,676 riders) | 5.0 | 7.0 | 9.3 | 10.6 | 11.4 | **1.26–1.27** (1.23–1.30) |
+| Real, 63 study dates | 5.8 | 8.0 | 10.1 | 12.1 | 13.4 | **1.24–1.27** (1.19–1.34) |
+| Real, 15 validation dates | 6.2 | 7.5 | 9.2 | 12.6 | 16.1 | **1.29** (1.17–1.42) |
+| Deterministic 40 | 9.0 | 6.9 | 8.6 | 8.7 | 5.2 | 0.97–0.98 (0.88–1.07) |
+| Deterministic 32 | 8.8 | 8.3 | 7.8 | 8.1 | 5.8 | 0.97–0.98 (0.88–1.08) |
+| Deterministic 37 | 8.1 | 8.1 | 7.7 | 7.4 | 5.9 | 0.96–0.97 (0.88–1.07) |
+| Full 43 | 2.0 | 2.8 | 6.0 | 13.4 | 22.3 | 2.00–2.09 (1.77–2.34) |
+| Full 65 | 2.0 | 3.5 | 4.1 | 13.0 | 24.4 | 2.00–2.07 (1.79–2.30) |
+| Full 47 | 2.1 | 3.5 | 5.9 | 13.7 | 22.3 | 1.99–2.05 (1.79–2.28) |
+
+Median time to cancel also rises with the stand-in in the real data (all dates: 180 s at 5–15 min, 360–420 s at 20–30 min). In the deterministic model it rises by construction (half the offered wait: 240 → 810 s); in the full model it is 1800 s in every band.
+
+- **Real riders cancel more when the wait they face is longer:** the odds rise by about 25 % per 5 extra minutes, from about 5–6 % at 5–10 min to 11–16 % at 25–30 min. The result holds within each period and within each day (date fixed effects), on all dates, the 63 study dates and the 15 validation dates alone, and with neighbour windows of ±10 and ±30 min (odds ratio 1.21–1.28).
+- **The stand-in is imprecise, which most likely understates the effect.** It is the wait other riders got, not the wait this rider was offered, and each cancellation frees vehicle time and shortens the neighbours' waits; both pull the estimate towards no effect. Busy times could also bring different riders, which the period and date controls only partly rule out.
+- **The deterministic draw has no wait dependence** (odds ratio about 1): its cancellation probability is fixed. It could only reproduce the pattern with a wait-dependent probability, which is no longer the deterministic model of this study.
+- **The calibrated full model has the right direction but far too much of it:** riders almost never cancel below 20 min (2–6 %) and then cancel heavily (22–24 % at 25–30 min), always at the window end. This matches its cancellation rate following the day's load too closely (table above).
+
+**Reading.** Real riders respond to the wait, and this is what the diffusion model is built to reproduce; the deterministic draw cannot. A repaired diffusion model would also reproduce the timing better (largest gap about 17 against 35 points in C1), though not the early cancellations. The rider-level test gives a measure to calibrate it against (for example the odds ratio, or the cancelled share at short against long stand-in waits, computed the same way on simulated riders), next to the cancelled % already in the objective. On the 10 KPIs the Phase 6 tests show that realistic timing costs rejections until the rest is recalibrated, so the likely outcome there is level. Whether C1 or C2 lands near the real odds ratio is not known (their runs no longer exist). Not decided.
 
 Reproduce (from the repo root; the validation runs overwrite the three input files, so back them up first, or run in a copy):
 ```
@@ -206,5 +227,6 @@ python docs/analysis/det_vs_full/compare.py det40=<run> det32=<run> det37=<run> 
 python docs/analysis/det_vs_full/mechanisms.py det40=<run> ... full47=<run>
 python vali_compare_sc_3.py det40=<run> ... full47=<run>
 python docs/analysis/det_vs_full/cancel_timing.py det40=<run> ... full47=<run>     # needs the raw request file
+python docs/analysis/det_vs_full/cancel_vs_wait.py det40=<run> ... full47=<run>    # also --window 10 / 30; needs the raw request file
 python parity_plot_sc_3.py <det run> --label "Deterministic (trial 40)" --add "Full (trial 65)=<full 65 run>" --name parity_vs_full65
 ```
