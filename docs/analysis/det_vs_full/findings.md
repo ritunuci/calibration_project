@@ -234,5 +234,41 @@ python docs/analysis/det_vs_full/cancel_timing.py det40=<run> ... full47=<run>  
 python docs/analysis/det_vs_full/cancel_vs_wait.py det40=<run> ... full47=<run>    # also --window 10 / 30; needs the raw request file
 python vali_script_sc_3.py --dates vali --params 65 --name t65_tau120_th30_vali --set decision_time_constant=120 --set decision_threshold=30   # C1; C2: 250 / 20, --name t65_tau250_th20_vali
 python docs/analysis/det_vs_full/cancel_timing.py det40=<run> full65=<run> C1=<C1 run> C2=<C2 run>                                                # also cancel_vs_wait.py
+python vali_script_sc_3.py --study calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude --params 40 --set op_dispatch_delay=0 --set op_dispatch_delay_offpeak=0 --name vali_fit_of_calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude_trial40_nodelay_vali_deterministic   # §7
+python docs/analysis/det_vs_full/compare.py detND=<no-delay run> full40=<det 40 run>    # §7: a "full" label makes compare.py pair the two deterministic runs
 python parity_plot_sc_3.py <det run> --label "Deterministic (trial 40)" --add "Full (trial 65)=<full 65 run>" --name parity_vs_full65
 ```
+
+## 7. Test: deterministic trial 40 without dispatch delay (2026-12-13)
+
+**Question.** How much of the deterministic model's fit rests on its calibrated peak dispatch delay? The deterministic calibration found 86–102 s in its top 3. The full model's delay sat at its 60 s lower bound (§3, last paragraph).
+
+**Run.** Trial 40 with `--set op_dispatch_delay=0 --set op_dispatch_delay_offpeak=0`, everything else unchanged. The off-peak delay was already 0, so only the peak delay changes (86 → 0 s). 15 validation dates, 5 seeds, run in a copy of the repo (46 minutes; the run folder is not in `calibration_outputs`). Command in the Reproduce block above.
+
+| | Det 40 (86 s) | Det 40 at 0 s | Full 65 |
+|---|---|---|---|
+| Validation score (10 KPIs) | 1.911 | 2.098 | 2.287 |
+| Without the cancellation KPI | 1.848 | 2.049 | 2.066 |
+| Served riders per date (seed 42) | 297 | 297 | 310 |
+| Mean wait, seed 42 | 930 s | 909 s | 919 s |
+| AM / PM / off-peak wait bias, s | −45 / +29 / +21 | **−113** / −11 / +16 | −33 / −42 / +4 |
+| p90 peak wait bias, s | −3 | −21 | −63 |
+| Rejected % / peak rejected % bias | +0.37 / +1.10 | +0.11 / +0.69 | −0.12 / −0.62 |
+| Declined % bias | +1.07 | +0.85 | +0.32 |
+| Rides per veh-rev-h bias | +0.16 | +0.19 | +0.21 |
+| Pooled % bias | +1.62 | +2.79 | +0.97 |
+| Cancelled % bias | −0.53 | −0.53 | −1.82 |
+| Peak-wait bias < 80 s | met | **not met** (AM) | met |
+
+Paired by date:
+- **0 s minus 86 s:** +0.19 ± 0.10 (1.8 SE), worse on 10 of 15 dates. Without the cancellation KPI: +0.20 ± 0.11 (1.9 SE). By the rule this is no difference, but it leans towards worse.
+- **Full 65 minus 0 s:** +0.19 ± 0.23 (0.8 SE), no difference. Without the cancellation KPI: +0.02 ± 0.22, equal (2.049 against 2.066).
+
+**Findings.**
+- **In the deterministic model the peak delay mostly sets the AM peak wait.** Without the delay the AM wait is 113 s short of real. Its mean per-date squared error, measured as in §3, doubles (1.47 → 2.92). That is +1.45 of the +1.50 rise summed over the 10 KPIs, so it is nearly all of the score loss, and the run fails the 80 s peak-wait check.
+- **Most other KPIs get slightly better.** The PM wait bias goes from +29 to −11 s, rejected % from +0.37 to +0.11 points and peak rejected % from +1.10 to +0.69. Pooling moves further from real (+1.6 → +2.8 points).
+- **The delay is not a capacity lever.** Served riders, ride time ÷ direct time and vehicle-hours with a pickup barely change. The delay shifts waits, the AM peak most, and does not change how much the fleet can carry.
+- **Without the delay and without the cancellation KPI, trial 40 scores the same as full trial 65**, as with 30 s per pickup in test B (2.049 and 2.076 against 2.066).
+  - Removing either calibrated setting on its own takes away the deterministic model's 0.2 advantage on the 9 non-cancellation KPIs.
+  - So the two settings do not simply add up, and these tests cannot split the advantage between them.
+  - §5 says the advantage comes from the calibrated stop time. This test adds the peak delay as a second, about equally large part.
