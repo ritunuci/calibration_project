@@ -114,7 +114,7 @@ What the riders and vehicles do (seed 42, mean over the 15 dates, `mechanisms.py
    - In the full model the stop times come from the data and the constant is fixed at 30 s, so nothing can absorb the capacity the model overstates. That fits the long-standing excess in rides per veh-rev-h (D17) and the hard days being too mild (D14).
    - So the calibrated 64–77 s most likely stands in for those missing capacity losses rather than being a truer stop time.
 
-A smaller factor: the full model's peak delay was held at its 60 s lower bound (to-do item 1), while the deterministic model found 86–102 s.
+A further factor: the full model's peak delay was held at its 60 s lower bound (to-do item 1), while the deterministic model found 86–102 s. §7 tests it: its effect on the score is about as large as the stop time's.
 
 ## 4. Test B: deterministic trial 40 with 30 s pickups (2026-12-12)
 
@@ -144,13 +144,20 @@ Paired by date: 30 s minus 77 s +0.22 ± 0.08 (2.9 SE, worse on 11 of 15 dates).
 
 ## 5. What this means
 
-- **The comparison tests the full model in its Phase 6 calibrated form**, including a cancellation component that lands in a degenerate corner. The deterministic model wins because of (a) that cancellation component and (b) a free capacity lever, the stop time per pickup, that the full model lacks. Its simpler travel-time, stop-time and no-show treatment is not what wins.
-- **With the capacity lever removed (test B) and the cancellation KPI excluded, the two models are equal.** In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs.
-- **The deterministic model's better fit at the peaks reflects missing capacity losses that the calibrated stop time absorbs.** It doesn't show that pickups really take 64–77 s.
+- **The comparison tests the full model in its Phase 6 calibrated form**, including a cancellation component that lands in a degenerate corner. The deterministic model wins because of:
+  - (a) that cancellation component;
+  - (b) two calibrated settings the full model could not use the same way: the stop time per pickup, a capacity lever the full model lacks, and the peak dispatch delay. The deterministic calibration set the delay to 86–102 s; the full model's stayed at its 60 s lower bound.
+
+  Its simpler travel-time, stop-time and no-show treatment is not what wins.
+- **With either setting reset (30 s stop time in test B, §4, or no peak delay, §7) and the cancellation KPI excluded, the two models are equal** (2.076 and 2.049 against 2.066). Each setting on its own carries the deterministic model's 0.2 advantage on the other 9 KPIs, so the two do not simply add up, and these tests cannot split the advantage between them. In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs.
+- **The two settings do different things:**
+  - **The stop time changes capacity.** The deterministic model's better fit at the peaks (PM wait, p90 peak wait, peak rejections) comes from it and reflects missing capacity losses that it absorbs. It doesn't show that pickups really take 64–77 s.
+  - **The peak delay does not change capacity.** It shifts waits, mainly the AM peak wait, which is 113 s short without it. With the delay at 0 s the deterministic model still fits the PM wait and the peaks better than full trial 65.
 
 Points for a later run (not decided):
 - **Full-model rerun (to-do item 8):** the cancellation timing (item 4) and a capacity term (D17, D14) bear directly on this result. If the full model gets them, the deterministic model is recalibrated with the same updates, as agreed.
 - **Splitting the deterministic model's constant** into a stop time and a ride-time term (the original D7 option) would show how much of test B's effect comes from each role.
+- **Trial 40 with both settings reset together** (30 s stop time and no peak delay) would show whether the deterministic model then falls behind the full model on the 9 KPIs other than cancellations.
 - **The deterministic calibration ran 40 of 65 trials.** Its search had levelled off, so more trials would probably not change the verdict, but the budget differs from the full model's.
 
 ## 6. Where could the full model do better? Ride times and cancellations (2026-12-13)
