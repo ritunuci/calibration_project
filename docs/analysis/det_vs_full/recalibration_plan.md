@@ -1,0 +1,134 @@
+# Recalibrating the full model, and a hazard model for cancellations
+
+Status, 2026-12-14: **a plan only.** None of it is built or decided. The quick-test code exists only in scratchpad copies and is not committed. We will come back to this later.
+
+Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65). Two things explain it (§5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
+
+## 1. Starting point: quick tests on trial 65 (2026-12-13/14)
+
+Every test ran on the 15 validation dates × 5 seeds, each in its own copy of the repo. The repo's input files were checked by md5 before and after each run.
+
+| Run | What changed | Score (10 KPIs / 9 without cancelled %) | Paired against full 65 | Paired against det 40 |
+|---|---|---|---|---|
+| full 65 | — | 2.287 / 2.066 | | |
+| T-a | cancellation → the deterministic coin (7.997 %, cancel at request time + 0.5 × offered wait) | 2.676 / 2.608 | −0.39 ± 0.39, no difference | det better (+0.77 ± 0.25) |
+| T-b | +25 s extra stop time per pickup | 2.290 / 2.095 | equal | no difference (+0.38 ± 0.22) |
+| T-c | T-a and T-b together | 3.029 / 2.951 | no difference (−0.74 ± 0.42, 1.8 SE) | det better (+1.12 ± 0.29) |
+| **T-a2** | **T-a with the wait cap at 2060 s** (det 40's value) | **2.103 / 2.010** | no difference (+0.18 ± 0.18) | **no difference (+0.19 ± 0.11, 1.8 SE)** |
+| T-d | the full model at det 40's settings, with the coin and +25 s | 2.139 / 2.065 | no difference | det better (+0.23 ± 0.10, 2.4 SE, 11/15) |
+| det 40 | — | 1.911 / 1.848 | | |
+
+What the tests show:
+- **The cancellation model and the wait cap (`op_max_wait_time`) have to be calibrated together.** Trial 65's diffusion model removes riders whose waits grow long (they cancel at the 1800 s window end). With the coin, the 2395 s cap lets those long waits through: served waits over 2100 s are 6.2 % in T-a, against 0.2 % for full 65, 0.6 % for det 40 and 2.3 % real (seed 42). With the cap at 2060 s (T-a2), this tail goes away.
+- **T-a2 is the best full-model validation score so far**, level with det 40 by the decision rule, without any recalibration. Its main remaining error is rejections: +1.5 points overall and +2.4 at the peaks. The cap is now too tight for the full model, so the best cap probably lies between 2060 and 2395 s.
+- **The extra stop time adds nothing clear** (T-b ≈ full 65, T-d ≈ T-a2).
+
+**No-show bug** (found in T-a2, 2024-04-30): the coin cancelled a no-show rider while the vehicle was waiting for them in a locked boarding leg. FleetPy then stopped with `AssertionError: assign_vehicle_plan(): Trying to assign new VRLs instead of a locked VRL`. The fix makes `cancel_later_request_removal` skip no-show riders, as the diffusion model already does. It is needed only in the full model. **User decision: the fix goes with the full-model recalibration on `phase6-recalibration`, and is not merged into `deterministic-model`.**
+
+## 2. Recalibration plan (full model)
+
+### 2.1 Model changes (on `phase6-recalibration` only)
+- **Cancellation model:** the coin or the hazard model (§3). Decision 1.
+- **No-show fix** (§1). It is needed with the coin. The hazard model would have the guard built in.
+- **Extra stop time per pickup** (`extra_boarding_time`): added to each rider's real boarding time; 0 = no change. This is already written in the scratchpad copies (`TravelerModels.py` after the boarding-column read, plus a row in `calibration_params.py`).
+- **A new model variant** (e.g. `full_v2`) in `MODEL_SETTINGS`. `full` stays as it is, so the Phase 6 runs can still be reproduced.
+
+### 2.2 Free parameters (5; the deterministic calibration had 6)
+
+| Parameter | Bounds | Why |
+|---|---|---|
+| `op_max_wait_time` | 1700–2700 s | The key one: it balances waits against rejections (T-a, T-a2) |
+| `op_detour_time_factor` | 15–70 | as in Phase 6 |
+| `rider_decline_base` | 0.05–0.20 | as in Phase 6 |
+| `op_dispatch_delay` (peak) | 30–200 s | To-do item 1: the 60 s lower bound held the full model back (Decision 2) |
+| `extra_boarding_time` | 0–60 s | New; the quick tests did not settle it (Decision 3) |
+
+Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the ride-time constant at 30 s (D7); the decline slope, the CVs and the no-show wait as in Phase 6. With the hazard model, see §3.4 for its parameters.
+
+### 2.3 Before the launch (local, in copies)
+- Regression check: rerun T-a2 with the committed code. It must reproduce 2.103.
+- Default check: one date with `extra_boarding_time` = 0. It must give output identical to a run without the row.
+- With the hazard model: the tests in §3.6 first.
+
+### 2.4 HPC launch and validation
+- New study: the same 48 dates, 5 seeds, 10-KPI objective, 25 Sobol + 40 BO trials, Ax seed 42. A failed date is retried once, then the trial is marked failed (`FLEETPY_RETRIES`).
+- About 6,800 s per trial, so about 5 days.
+- Validate the top 3 trials on the 15 validation dates against det 40 / 32 / 37, using the agreed decision rule. Add the cancellation-timing and rider-level checks (findings §6) to the report.
+
+### 2.5 Open decisions
+1. **Cancellation model:** the coin (tested in T-a2, no new FleetPy code, the same as the deterministic model) or the hazard model (§3; responds to the wait as real riders do, but needs new code and tests first).
+2. **Lower bound for the peak delay:** 30 s (suggested), 0 s, or keep 60 s.
+3. **Extra stop time:** a free parameter (suggested), or leave it out to keep the model closer to the data.
+4. **The deterministic model:** recalibrate it with the same updates, or keep trial 40 / 32 / 37. Suggested: keep them. It already has the coin and an off-peak delay of 0, its peak delay landed inside the range, and its stop time is already free. With the hazard model the question opens again: should the deterministic model get the hazard model too?
+
+## 3. The hazard model
+
+### 3.1 Why
+Findings §6 compares real riders with both cancellation models:
+
+| | Real | Deterministic coin | Diffusion (trial 65; C1/C2 similar) |
+|---|---|---|---|
+| Cancels at short waits (5–10 min) | 5–6 % | yes (about 9 %) | hardly (2–3 %) |
+| Response to the wait (odds ratio per +5 min) | **1.24–1.29** | none (about 0.97) | far too steep (about 2.0): close to a hard cut-off at about 35 min |
+| Cancelled within 60 s of the request | **40 %** | 4 % | 0 % (C1: 23 %) |
+| Median time to cancel | 180 s, rising to 360–420 s at 20–30 min waits | half the offered wait | 1800 s (C1/C2: 100–170 s, flat) |
+| Rider-hours waiting before cancelling | 51 | 47 | 158–165 (C1: 37) |
+| Responds when the expected wait changes after the offer | (not observed) | no | yes |
+
+Neither model matches all of these. The diffusion model responds to changes in the expected wait, but it acts as a near hard cut-off and has no baseline. The coin has a baseline, but it is decided once at booking and does not respond to the wait. The hazard model aims to have the baseline, a gentle response to the wait, and a response to changes in the expected wait.
+
+### 3.2 How it works
+Every rider who accepted an offer, is not in a vehicle yet and is not a no-show:
+1. **At booking** (the first time step with a valid offer, as for the coin): the rider cancels at once with probability `p0`. This part produces the early cancellations (real: 40 % within 60 s).
+2. **While waiting:** at each expected-wait update (every `ETA_update_interval` = 60 s, the same updates the diffusion model uses), the operator's expected pickup time is refreshed. The rider then cancels in that interval with probability
+
+   h(W) = logistic(a + b × (W − W_ref))  (per 60 s)
+
+   W is the current expected wait (expected pickup − request time), the same quantity the diffusion model uses and comparable with the real-data stand-in. W_ref is a fixed reference, e.g. 15 min, so `a` reads as the per-minute rate at a typical wait.
+3. If the expected wait grows, h rises from that minute on; if it shrinks, h falls. So the model responds to both increases and decreases, as the diffusion model does. It also stops at pickup: a rider in the vehicle is no longer at risk. It needs no 1800 s window.
+
+Optional, left out at first: a term c × max(0, W − W_offered) for a broken promise (the expected wait has grown since the offer). The real data has no promised pickup time and no record of the expected wait over time, so c cannot be fitted. The diffusion model's response to changes was never fitted either.
+
+### 3.3 Rough estimate: most of the wait response may come from exposure alone
+A rider facing a longer wait is at risk for longer, so even with b = 0 (a constant per-minute rate) the overall chance of cancelling rises with the wait. Hand calculation, assuming each rider is exposed for the stand-in wait:
+- **Constant rate only** (p0 = 0, about 0.0056 per minute for about 8 % overall): 4.1 % at 7.5 min, 14.3 % at 27.5 min. That gives an odds ratio of about 1.40 per +5 min, steeper than the real 1.27, and almost no cancellations in the first minute.
+- **p0 = 3 % plus 0.0035 per minute:** 5.5 % at 7.5 min, 11.9 % at 27.5 min. That gives an odds ratio of about 1.24 per +5 min (real, all dates: 5.0 %, 11.4 %, 1.26–1.27), and the booking part is about 35–40 % of all cancellations (real: 40 % within 60 s).
+
+So **an at-booking chance plus a constant per-minute rate may already reproduce both the real wait response and the timing, with b ≈ 0.** This is only a hand estimate: real exposure is the rider's own wait, not the neighbours' median, and the operator's expected wait differs from the actual one. The fit in §3.4 and the simulation checks in §3.6 test it. If b ≈ 0 holds, the model has 2 parameters, both fitted from data.
+
+### 3.4 Parameters and how to set them
+- `p0` (probability of cancelling at booking), `a` (rate at W_ref), `b` (slope; fixed at 0 at first), W_ref fixed.
+- **Fit from the real data, offline** (a new script next to `cancel_vs_wait.py`), as a discrete-time survival model. Each accepted rider is at risk from the request until they cancel or are picked up. Both times are in the data at minute resolution: `TIME_OUTCOME` for cancellers, and the pickup time for served riders. A cancellation in the first minute counts towards p0; later minutes towards h. b can be estimated with the stand-in wait as the covariate (findings §6), with the same caveats as there.
+- Then, by the user's earlier preference for the coin (`deterministic_user_cancel_prob` taken from data, not calibrated): **fix p0, a and b from this fit, and calibrate none of them.** The fallback is to calibrate only the overall level (one parameter scaling a, bounds around the fitted value), if the fixed values miss the cancelled % badly in simulation. One cancelled-% KPI cannot identify p0 and a separately, so they should not both be free.
+- These would replace the diffusion model's 4 parameters (wait bound, time constant, threshold, noise) and the 1800 s window.
+
+### 3.5 Implementation (FleetPy; on `phase6-recalibration`)
+- `src/misc/globals.py`: new config rows, e.g. `hazard_p_booking`, `hazard_rate_ref` (per 60 s), `hazard_slope_per_min`, `hazard_wait_ref`; output column `hazard_cancelled` (G_RQ_HAZARD_CANCELLED). Extend the `cancellation_model` comment with the value `hazard`.
+- `src/ImmediateDecisionsSimulation.py`: allow `hazard` in `add_init` (`ImmediateDecisionsSimulation.py:67`). In `step`, add a third branch that calls the new method (around `ImmediateDecisionsSimulation.py:115-124`).
+- `src/FleetSimulationBase.py`: new `_check_request_cancellations_hazard_model(sim_time)`, built from `_check_request_cancellations_diffusion_model` (`FleetSimulationBase.py:849-885`):
+  - the same guards: skip no-shows (`rq_obj.no_show`), riders in a vehicle (`get_service_vehicle()` not None) and riders without a chosen operator. These are the guards that kept the diffusion model free of the no-show crash, so the coin's no-show fix is not needed here;
+  - the booking draw once per rider (a flag, like the coin's `cancel_decision_made`);
+  - the waiting draw **once per ETA update, not once per time step**. A draw every time step would make the rate depend on the time step, as the comment on the coin explains;
+  - expected pickup from `_return_expected_pickup_time(rid)` (`PoolingIRSOnly.py:428`);
+  - immediate removal through the same block the diffusion model uses: `waiting_user_cancels_request`, `leave_system_time`, `record_user`, delete from `rq_db` and `waiting_rq`. Set `rq_obj.hazard_cancelled = True`;
+  - draws from `np.random`, as the coin does, so the runs are reproducible per seed.
+- `src/demand/TravelerModels.py`: initialise `hazard_cancelled = False` and record it (next to `deterministic_cancelled`, around `TravelerModels.py:87` and `:236`).
+- `calibration_kpis.py:71`: add `hazard_cancelled` to the columns counted as cancelled. Same in `docs/analysis/det_vs_full/cancel_timing.py` (cancel time = `leave_system_time` − `rq_time`) and `cancel_vs_wait.py`, which read the two flags today.
+- `calibration_params.py`: the new rows in `CONFIG_ROWS` and a variant, e.g. `full_hazard` (`full` plus `cancellation_model` = `hazard` and the fitted values).
+
+### 3.6 Tests before any launch (local, in copies, about a day)
+1. **Smoke test:** one date, one seed. It must run without errors. Check the number of cancellations, the booking/waiting split, and that no rider in a vehicle or no-show rider is ever cancelled.
+2. **T-h1:** trial 65's settings with `full_hazard`, 15 validation dates × 5 seeds. Compare against full 65, T-a, T-a2 and det 40 with `compare.py`.
+3. **T-h2:** T-h1 with the cap at 2060 s (the hazard counterpart of T-a2). T-h1 against T-h2 shows whether the hazard model trims the long-wait tail well enough to let the cap sit higher, and so ease the rejection overshoot T-a2 has.
+4. **Checks on both:**
+   - cancellation timing (`cancel_timing.py`; target: about 40 % within 60 s, median about 180 s);
+   - rider-level wait response (`cancel_vs_wait.py`; target odds ratio about 1.27 and 5–6 % at 5–10 min);
+   - day-level SD and correlations (findings §6);
+   - the served-wait tail (`wait_tail.py`, scratchpad; target about 2.3 % over 2100 s).
+5. If the odds ratio misses with b = 0, refit with b free (or set b to match the simulated odds ratio), and repeat test 4.
+
+Decision point after these tests: the coin or the hazard model for the recalibration (Decision 1). Then go on with §2.3–2.4.
+
+### 3.7 What it cannot do
+- It cannot show that riders respond to changes in their expected wait, as opposed to the wait itself. The data has no record of the expected wait over time. With b = 0, the response to a change comes only through exposure: a rider whose expected wait grows stays at risk for longer.
+- Its waiting part depends on the operator's expected pickup time. With the full model's ±65.6 % boarding-time prediction error, this estimate is noisy. The diffusion model has the same limitation.
