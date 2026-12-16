@@ -2,11 +2,13 @@
 
 Status, 2026-12-14: **a plan only.** None of it is built or decided. The quick-test code exists only in scratchpad copies and is not committed. We will come back to this later.
 
-Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65). Two things explain it (§5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
+**Corrected 2026-12-15:** with new, independent seeds T-a2 is no longer level with deterministic trial 40 ([findings.md](findings.md) §8). §1 and the decisions that rested on it are updated below.
+
+Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65; 1.959 against 2.375 with new seeds). Two things explain it (§5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
 
 ## 1. Starting point: quick tests on trial 65 (2026-12-13/14)
 
-Every test ran on the 15 validation dates × 5 seeds, each in its own copy of the repo. The repo's input files were checked by md5 before and after each run.
+Every test ran on the 15 validation dates × 5 seeds, each in its own copy of the repo. The repo's input files were checked by md5 before and after each run. The scores in this table use the seeds 42–46 on every date.
 
 | Run | What changed | Score (10 KPIs / 9 without cancelled %) | Paired against full 65 | Paired against det 40 |
 |---|---|---|---|---|
@@ -14,13 +16,24 @@ Every test ran on the 15 validation dates × 5 seeds, each in its own copy of th
 | T-a | cancellation → the deterministic coin (7.997 %, cancel at request time + 0.5 × offered wait) | 2.676 / 2.608 | −0.39 ± 0.39, no difference | det better (+0.77 ± 0.25) |
 | T-b | +25 s extra stop time per pickup | 2.290 / 2.095 | equal | no difference (+0.38 ± 0.22) |
 | T-c | T-a and T-b together | 3.029 / 2.951 | no difference (−0.74 ± 0.42, 1.8 SE) | det better (+1.12 ± 0.29) |
-| **T-a2** | **T-a with the wait cap at 2060 s** (det 40's value) | **2.103 / 2.010** | no difference (+0.18 ± 0.18) | **no difference (+0.19 ± 0.11, 1.8 SE)** |
+| **T-a2** | **T-a with the wait cap at 2060 s** (det 40's value) | **2.103 / 2.010** | no difference (+0.18 ± 0.18) | no difference (+0.19 ± 0.11, 1.8 SE); **new seeds: det better (+0.30 ± 0.11, 2.7 SE, 12/15)** |
 | T-d | the full model at det 40's settings, with the coin and +25 s | 2.139 / 2.065 | no difference | det better (+0.23 ± 0.10, 2.4 SE, 11/15) |
 | det 40 | — | 1.911 / 1.848 | | |
 
+Rerun with new seeds, different on every date (findings §8):
+
+| Run | Score (10 KPIs / 9 without cancelled %) | Paired against full 65 | Paired against det 40 |
+|---|---|---|---|
+| full 65 | 2.375 / 2.156 | | det better (+0.42 ± 0.19, 2.1 SE, 11/15) |
+| T-a2 | 2.262 / 2.175 | no difference (+0.11 ± 0.19) | det better (+0.30 ± 0.11, 2.7 SE, 12/15) |
+| T-a2, random travel times off | 2.105 / 2.023 | no difference (+0.27 ± 0.14, just under 2 SE) | no difference (+0.15 ± 0.11) |
+| det 40 | 1.959 / 1.865 | | |
+
+T-a, T-b, T-c and T-d were not rerun.
+
 What the tests show:
 - **The cancellation model and the wait cap (`op_max_wait_time`) have to be calibrated together.** Trial 65's diffusion model removes riders whose waits grow long (they cancel at the 1800 s window end). With the coin, the 2395 s cap lets those long waits through: served waits over 2100 s are 6.2 % in T-a, against 0.2 % for full 65, 0.6 % for det 40 and 2.3 % real (seed 42). With the cap at 2060 s (T-a2), this tail goes away.
-- **T-a2 is the best full-model validation score so far**, level with det 40 by the decision rule, without any recalibration. Its main remaining error is rejections: +1.5 points overall and +2.4 at the peaks. The cap is now too tight for the full model, so the best cap probably lies between 2060 and 2395 s.
+- **T-a2 is not a proven improvement.** With the seeds 42–46 it looked level with det 40. With new seeds det 40 is better, and T-a2 is no different from full 65. Its main error is rejections: +1.5 points overall and +2.4 at the peaks (+2.1 and +3.1 with new seeds). The cap is now too tight for the full model, so the best cap probably lies between 2060 and 2395 s.
 - **The extra stop time adds nothing clear** (T-b ≈ full 65, T-d ≈ T-a2).
 
 **No-show bug** (found in T-a2, 2024-04-30): the coin cancelled a no-show rider while the vehicle was waiting for them in a locked boarding leg. FleetPy then stopped with `AssertionError: assign_vehicle_plan(): Trying to assign new VRLs instead of a locked VRL`. The fix makes `cancel_later_request_removal` skip no-show riders, as the diffusion model already does. It is needed only in the full model. **User decision: the fix goes with the full-model recalibration on `phase6-recalibration`, and is not merged into `deterministic-model`.**
@@ -46,17 +59,18 @@ What the tests show:
 Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the ride-time constant at 30 s (D7); the decline slope, the CVs and the no-show wait as in Phase 6. With the hazard model, see §3.4 for its parameters.
 
 ### 2.3 Before the launch (local, in copies)
-- Regression check: rerun T-a2 with the committed code. It must reproduce 2.103.
+- Regression check: rerun T-a2 with the committed code. It must reproduce 2.103 (seeds 42–46).
 - Default check: one date with `extra_boarding_time` = 0. It must give output identical to a run without the row.
 - With the hazard model: the tests in §3.6 first.
 
 ### 2.4 HPC launch and validation
+- Seeds: suggested, different seeds on each date in both calibration and validation (findings §8). Not decided. The scores would then not be directly comparable with the earlier calibrations.
 - New study: the same 48 dates, 5 seeds, 10-KPI objective, 25 Sobol + 40 BO trials, Ax seed 42. A failed date is retried once, then the trial is marked failed (`FLEETPY_RETRIES`).
 - About 6,800 s per trial, so about 5 days.
 - Validate the top 3 trials on the 15 validation dates against det 40 / 32 / 37, using the agreed decision rule. Add the cancellation-timing and rider-level checks (findings §6) to the report.
 
 ### 2.5 Open decisions
-1. **Cancellation model:** the coin (tested in T-a2, no new FleetPy code, the same as the deterministic model) or the hazard model (§3; responds to the wait as real riders do, but needs new code and tests first).
+1. **Cancellation model:** the coin (tested in T-a2, no new FleetPy code, the same as the deterministic model) or the hazard model (§3; responds to the wait as real riders do, but needs new code and tests first). The case for the coin is weaker since the new-seed rerun of T-a2 (§1). Suggested: test the hazard model (§3.6) before choosing.
 2. **Lower bound for the peak delay:** 30 s (suggested), 0 s, or keep 60 s.
 3. **Extra stop time:** a free parameter (suggested), or leave it out to keep the model closer to the data.
 4. **The deterministic model:** recalibrate it with the same updates, or keep trial 40 / 32 / 37. Suggested: keep them. It already has the coin and an off-peak delay of 0, its peak delay landed inside the range, and its stop time is already free. With the hazard model the question opens again: should the deterministic model get the hazard model too?

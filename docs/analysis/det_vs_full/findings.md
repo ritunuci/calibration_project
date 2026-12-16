@@ -46,6 +46,8 @@ Validation scores (10 KPIs): deterministic trial 40 1.911, trial 32 1.890, trial
 
 **Verdict: the deterministic model is better, so the hypothesis (the calibrated full model is better) is not supported.** Without the cancellation KPI the result is no difference, with the deterministic model still ahead on the mean.
 
+**Update 2026-12-15 (§8):** the seeds 42–46 share their luck across dates when random travel times are off, so the SEs in this table are too small. With independent seeds the verdict holds for full 65 against deterministic 40 (+0.42 ± 0.19, 11 / 15), the only pair rerun.
+
 Bias (sim − real, mean over the 15 dates):
 
 | KPI | Det 40 | Det 32 | Det 37 | Full 43 | Full 65 | Full 47 |
@@ -149,7 +151,7 @@ Paired by date: 30 s minus 77 s +0.22 ± 0.08 (2.9 SE, worse on 11 of 15 dates).
   - (b) two calibrated settings the full model could not use the same way: the stop time per pickup, a capacity lever the full model lacks, and the peak dispatch delay. The deterministic calibration set the delay to 86–102 s; the full model's stayed at its 60 s lower bound.
 
   Its simpler travel-time, stop-time and no-show treatment is not what wins.
-- **With either setting reset (30 s stop time in test B, §4, or no peak delay, §7) and the cancellation KPI excluded, the two models are equal** (2.076 and 2.049 against 2.066). Each setting on its own carries the deterministic model's 0.2 advantage on the other 9 KPIs, so the two do not simply add up, and these tests cannot split the advantage between them. In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs.
+- **With either setting reset (30 s stop time in test B, §4, or no peak delay, §7) and the cancellation KPI excluded, the two models are equal** (2.076 and 2.049 against 2.066). Each setting on its own carries the deterministic model's 0.2 advantage on the other 9 KPIs, so the two do not simply add up, and these tests cannot split the advantage between them. In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs. §8 tests this directly on full trial 65 and finds no difference either.
 - **The two settings do different things:**
   - **The stop time changes capacity.** The deterministic model's better fit at the peaks (PM wait, p90 peak wait, peak rejections) comes from it and reflects missing capacity losses that it absorbs. It doesn't show that pickups really take 64–77 s.
   - **The peak delay does not change capacity.** It shifts waits, mainly the AM peak wait, which is 113 s short without it. With the delay at 0 s the deterministic model still fits the PM wait and the peaks better than full trial 65.
@@ -279,3 +281,74 @@ Paired by date:
   - Removing either calibrated setting on its own takes away the deterministic model's 0.2 advantage on the 9 non-cancellation KPIs.
   - So the two settings do not simply add up, and these tests cannot split the advantage between them.
   - §5 says the advantage comes from the calibrated stop time. This test adds the peak delay as a second, about equally large part.
+
+## 8. New seeds, and whether the calibration pushes the full model towards a deterministic one (2026-12-15)
+
+**Why new seeds.** Every run above uses the seeds 42–46 on every date. With random travel times off, a seed gives the same sequence of random draws on every date, so a lucky seed is lucky on all 15 dates. The dates are then not independent, and the paired SE is too small. In the full model the travel-time draws change the sequence from date to date, so it is not affected.
+
+Check: the SD of the five seed means (over 15 dates), divided by the SD expected if the dates were independent. It should be about 1.
+
+| | Cancelled % | Declined % | Rejected % |
+|---|---|---|---|
+| Deterministic 40, seeds 42–46 | 3.3 | 3.4 | 2.7 |
+| Full 65, seeds 42–46 | 1.1 | 0.6 | 1.0 |
+| Deterministic 40, new seeds | 1.0 | 0.6 | 0.9 |
+| Full 65, new seeds | 0.4 | 1.2 | 0.5 |
+
+For example, deterministic trial 40 cancels 9.0 % with seed 46 and 5.7–6.2 % with the other four. The deterministic calibration used the same five seeds, so it shares this luck with its validation.
+
+**Runs.** The 15 validation dates with five new seeds per date, different on every date: `100000 + 10 × (days since 2024-01-01) + 0…4`. They ran in a copy of the repo; the seed option is not in the repo's `vali_script_sc_3.py`. With the original seeds, the copy reproduces the existing results on 2024-02-28 exactly for the first four settings below. All runs finished without a FleetPy failure.
+
+| Setting | Seeds 42–46 | New seeds | New seeds, without cancelled % | All 10 seeds |
+|---|---|---|---|---|
+| Deterministic 40 | 1.911 | **1.959** | 1.865 | 1.935 |
+| Full 65 | 2.287 | 2.375 | 2.156 | 2.335 |
+| T-a2: full 65 with the deterministic coin and the wait cap at 2060 s ([recalibration_plan.md](recalibration_plan.md) §1) | 2.103 | 2.262 | 2.175 | 2.170 |
+| T-a2 with random travel times off | 1.923 | 2.105 | 2.023 | 2.025 |
+| Full 65, random travel times off | | 2.287 | 2.038 | |
+| Full 65, `random_term_variance` 0.5 → 5 | | 2.341 | 2.137 | |
+| Full 65, `random_term_variance` 0.5 → 0 | | 2.465 | 2.260 | |
+
+Paired by date, new seeds (a positive difference means the second setting is better):
+
+| Comparison | Difference ± SE | Second setting wins (of 15) | Verdict | Seeds 42–46 |
+|---|---|---|---|---|
+| Full 65 − deterministic 40 | +0.42 ± 0.19 (2.1 SE) | 11 | **deterministic better** | +0.38 ± 0.24 (1.6 SE) |
+| the same, without cancelled % | +0.29 ± 0.19 (1.5 SE) | 10 | no difference | |
+| T-a2 − deterministic 40 | +0.30 ± 0.11 (2.7 SE) | 12 | **deterministic better** | +0.19 ± 0.11 (1.8 SE) |
+| Full 65 − T-a2 | +0.11 ± 0.19 (0.6 SE) | 11 | no difference | +0.18 ± 0.18 |
+| T-a2 − T-a2 with random travel times off | +0.16 ± 0.10 (1.5 SE) | 8 | no difference | +0.18 ± 0.07 (2.8 SE) |
+| T-a2 with random travel times off − deterministic 40 | +0.15 ± 0.11 (1.3 SE) | 10 | no difference | +0.01 ± 0.12 |
+
+Bias (sim − real, mean over the 15 dates, new seeds):
+
+| KPI | Det 40 | Full 65 | T-a2 | T-a2, random travel times off |
+|---|---|---|---|---|
+| Rejected % | +0.34 | −0.23 | +2.11 | +1.89 |
+| Peak rejected % | +1.32 | −0.88 | +3.07 | +2.65 |
+| Declined % | +0.09 | +0.35 | −0.96 | −0.55 |
+| Cancelled % | −0.91 | −1.96 | −1.20 | −0.94 |
+| AM / PM / off-peak wait, s | −8 / +44 / +6 | −21 / −46 / +2 | −39 / +5 / 0 | −33 / −7 / −1 |
+| p90 peak wait, s | +10 | −79 | −7 | −17 |
+| Rides per veh-rev-h | +0.19 | +0.21 | +0.22 | +0.19 |
+| Pooled % | +2.16 | +1.35 | +2.24 | +0.99 |
+
+**Findings.**
+- **The verdict of §2 holds for the pair that was rerun**, deterministic 40 against full 65. Without the cancellation KPI it is still no difference. Deterministic 32 and 37 and full 43 and 47 were not rerun, so the main test (mean of 3 against mean of 3) has not been repeated with independent seeds. Its SE is understated by the shared luck.
+- **T-a2 is not level with deterministic 40**, as the seeds 42–46 suggested. It is also no different from full 65, so the coin with a lower wait cap is not a proven improvement of the full model.
+- **The gain from switching random travel times off in T-a2 is not confirmed.** With seeds 42–46 it was 2.8 SE, but leaving out one seed moved it between −0.06 and −0.29.
+
+**Is the calibration pushing the full model towards a deterministic one?** No general push was found. The test changes only the randomness in full trial 65:
+
+| Change to full 65 (2.375) | Score | Change − full 65 (negative = better) | Verdict |
+|---|---|---|---|
+| Random travel times off | 2.287 | −0.09 ± 0.15 | no difference |
+| Cancellation noise to 0 | 2.465 | +0.09 ± 0.07 | no difference |
+| Cancellation noise × 10 (variance 5) | 2.341 | −0.03 ± 0.11 | no difference |
+
+- If less randomness helped, the first two would be better than trial 65 and the third worse. That pattern does not appear.
+- The calibration logs agree. A Gaussian process fitted to all trials of the Phase 6 calibration puts the effect of `random_term_variance`, from its lower to its upper bound, at about 1 % of the score (about 1 SE). The best trials sit at its lower bound, but the score hardly depends on it.
+- What the calibration did push is the cancellation rule: `decision_threshold` (−14 %) and `decision_time_constant` (−10 %, both about 3 SE) went to their upper bounds. That gives a late, sharp cut-off (§3, §6). It changes who cancels and when; it does not remove randomness.
+- Limits: a small effect of either kind of randomness cannot be excluded. The tests use the validation dates, not the calibration score. No-shows and the boarding-time error were not part of the calibration, so they were not tested here.
+
+**For later runs (suggested, not decided):** different seeds on each date, in both calibration and validation. This matters most for the deterministic model.
