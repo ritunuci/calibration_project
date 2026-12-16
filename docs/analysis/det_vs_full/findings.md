@@ -4,6 +4,8 @@ The study setup, the hypothesis and the decision rule are in [plan.md](../../pla
 - **Full model:** the Phase 6 model.
 - **Deterministic model:** the same code without random travel times, per-rider stop times, the diffusion cancellation model and no-shows. Every pickup takes the calibrated `const_PUDO_duration`, and each accepted rider cancels with the fixed probability 0.07997 at request time + 0.5 × offered wait.
 
+**Correction (2026-12-16):** where the sections below say a rider's "real boarding time", they mean the boarding time in the demand file. That is a random draw with the right distribution, not the rider's own recorded time (§10).
+
 Both models were calibrated with the same objective (10 KPIs, fixed tolerances) on the same 48 dates and seeds. For each model the top 3 trials by calibration score were validated on the 15 validation dates with 5 seeds.
 
 ## 1. Calibration of the deterministic model (2026-12-09 to 12-11)
@@ -406,3 +408,80 @@ In the high-CV run with the current redraw, the shortening grows with the link's
 - **Without the speed-up, high CVs neither improve nor worsen the score.** This agrees with §8: link-level randomness has little effect on the 10 KPIs.
 
 **For later.** The redraw can stay as it is (D6) while the CVs stay low. Higher CVs, for example estimated from real travel times, would need the keep-the-draw rule first. Not decided.
+
+## 10. How the operator plans stop times: boarding-time data and two tests (2026-12-16)
+
+**Question.** The full model's operator plans each pickup with the rider's boarding time ± 65.6 % (`max_rel_error_black_box_PUDO_duration`). Does the 65.6 % come from the data, and what happens if the operator plans with one constant instead?
+
+### What the data shows
+- **The source of the 65.6 % was not found.** It appears only in constant configs. An old calibration script searched this error in 10–70 %, so it is probably an old calibration result.
+- **The demand file's boarding times are not the riders' own.** `actual_pudo_boarding_duration` is unrelated to the same rider's recorded `van_wait_time` (correlation −0.005 over 18,044 matched completed trips). It fits draws from a gamma distribution (shape 0.80, scale 65 s), most likely fitted to `van_wait_time` (user agrees). The average is right (52.2 s against 51.7 s), but differences between riders are lost: wheelchair riders really take 109 s, other riders 51 s.
+- **An operator can hardly predict a boarding time at booking.** The data has no planned stop time, so the operator's real error cannot be measured. What can be measured is how well any prediction could do, using only earlier trips (69,436 completed trips):
+
+| Prediction | Typical error (RMSE) |
+|---|---|
+| The average for everyone | 61.8 s |
+| The rider's own history | 58.2 s |
+| Everything known at booking (boosted trees; explains 12 % of the variation) | 57.9 s |
+| Model's rule, ± 65.6 % | 29.0 s |
+| Model's rule, ± 100 % (the most the code accepts) | 43.6 s |
+
+So the model's operator knows far more than a real one could. Matching the best real prediction would take an error of about 124–155 %.
+
+### The tests
+Full trial 65 in copies of the repo, 15 validation dates, the new seeds of §8. Vehicles always stop for the demand file's time, and for 30 s at drop-offs. With the change switched off, the copy reproduces the §8 run of full 65 on 2024-02-28 exactly. No FleetPy failures.
+
+| Run | Planned pickup | Planned drop-off | Constant in the maximum ride time | Score | Run − full 65 |
+|---|---|---|---|---|---|
+| Full 65 | drawn time ± 65.6 % | 30 s ± 65.6 % | 30 s | 2.375 | |
+| P1 | 52 s | 30 s ± 65.6 % | 30 s | 2.484 | +0.11 ± 0.10 |
+| P2 | 52 s | 30 s | 30 s | 2.437 | +0.06 ± 0.14 |
+| C52 | 52 s | 30 s | 52 s | 2.541 | +0.17 ± 0.10 |
+| C85 | 85 s | 30 s | 85 s | 2.521 | +0.15 ± 0.12 |
+| C120 | 120 s | 30 s | 120 s | 2.472 | +0.10 ± 0.11 |
+
+Deterministic trial 40 scores 1.959 with these seeds. None of the runs differs from full 65 by the decision rule, and C52, C85 and C120 don't differ from each other (C120 − C52: −0.07 ± 0.11).
+
+Bias (sim − real, mean over the 15 dates):
+
+| KPI | Full 65 | P1 | P2 | C52 | C85 | C120 |
+|---|---|---|---|---|---|---|
+| Rejected % | −0.23 | −1.83 | −1.86 | −2.01 | −1.75 | −1.63 |
+| Peak rejected % | −0.88 | −2.59 | −2.53 | −2.80 | −2.33 | −2.21 |
+| Declined % | +0.35 | +1.15 | +0.53 | +0.67 | +0.54 | +0.68 |
+| Cancelled % | −1.96 | −1.93 | −1.67 | −1.84 | −2.14 | −2.47 |
+| AM / PM / off-peak wait, s | −21 / −46 / +2 | −16 / −56 / +5 | −13 / −51 / +7 | −25 / −50 / −4 | −19 / −27 / +4 | −20 / −51 / −2 |
+| p90 peak wait, s | −79 | −65 | −70 | −67 | −62 | −70 |
+| Rides per veh-rev-h | +0.21 | +0.21 | +0.21 | +0.25 | +0.25 | +0.23 |
+| Pooled % | +1.35 | +0.68 | +0.40 | +2.55 | +1.72 | −0.27 |
+
+Share of requests rejected, by the rider's boarding time in the demand file (one seed per date):
+
+| Boarding time | Requests | Full 65 | P2 |
+|---|---|---|---|
+| up to 30 s | 3,288 | 3.4 % | 3.5 % |
+| 30–60 s | 1,462 | 2.9 % | 3.9 % |
+| 60–120 s | 1,396 | 4.7 % | 4.3 % |
+| 120–180 s | 456 | 10.3 % | 4.6 % |
+| over 180 s | 296 | **31.1 %** | 6.8 % |
+
+### Findings
+- **The ± 65.6 % rule lets the operator foresee slow boarders and reject them.** With constant planning this goes away, and rejections fall by 1.6 ± 0.2 points on all 15 dates (P2). So part of trial 65's good rejection rate comes from information a real operator would not have.
+- **The score barely responds to the constant between 52 and 120 s**, at trial 65's other settings. A longer constant lowers pooling (−2.8 ± 0.7 points from 52 to 120 s) and cancellations (−0.6 ± 0.1), and raises rejections only a little (+0.4 ± 0.2).
+- **The constant in the maximum ride time matters little.** Raising it from 30 to 52 s (C52 − P2) adds 2.1 ± 0.4 points of pooling; the score doesn't clearly change (+0.10 ± 0.14).
+- **The planned stop time does not explain the deterministic model's better score.** There the constant is also how long vehicles actually stop, and that changes the fleet's capacity (§5).
+- **Limit:** in C52–C120 the planned pickup and the ride-time limit change together, so their effects at 85 and 120 s cannot be separated.
+
+### What the code supports
+Read from the code; the second and third rows were also checked on 2024-02-28 by logging every planned stop and the time the vehicle was given. `insertion_with_heterogenous_PUDO_duration` switches the planning of pickups and drop-offs together, on every branch:
+
+| Setting | Pickup planned / actual | Drop-off planned / actual |
+|---|---|---|
+| Switch TRUE, boarding column set (full model) | drawn time ± error / drawn time | 30 s ± error / 30 s |
+| Switch TRUE, columns empty, error 0 (deterministic model) | constant / constant | **30 s / 30 s** |
+| Switch FALSE, boarding column set | constant / drawn time | **constant** / 30 s |
+| Wanted for the recalibration | constant / drawn time | 30 s / 30 s |
+
+So constant pickup planning with drawn stop times needs no code change, and drop-offs planned at 30 s work in the deterministic model. **The two together need a small code change**: with the switch FALSE, drop-offs are planned at the constant as well.
+
+**Decision (user, 2026-12-16).** In the recalibration the operator plans pickups with a constant, the same constant sets the maximum ride time, and **it is calibrated**, not fixed at 52 s ([recalibration_plan.md](recalibration_plan.md) §2; revises D7 in [plan.md](../../plan.md)).

@@ -5,7 +5,7 @@ Work runs on the git branch `phase3-dispatch`. The Phase 5 calibration ran on th
 ## 1. Error in the operator's stop-time prediction (`max_rel_error_black_box_PUDO_duration`)
 
 **How the stop-time settings act.** Phase 5 runs with `insertion_with_heterogenous_PUDO_duration` on (`calibration_params.FIXED_SETTINGS`).
-- **Vehicles stop for each rider's real time** from the demand file (boarding mean 52 s; alighting 30 s).
+- **Vehicles stop for each rider's time in the demand file** (boarding mean 52 s; alighting 30 s). Correction 2026-12-16: these boarding times are random draws, not the riders' recorded times ([det_vs_full/findings.md](../det_vs_full/findings.md) §10).
 - **The operator plans each stop with a predicted time** (`PlanRequest.__durationPUDOprediction_model`). It is drawn once per request, separately for boarding and alighting:
   - predicted = ceil(real × U(1 − e, 1 + e)), clipped to 10–400 s;
   - e = `max_rel_error_black_box_PUDO_duration` / 100 = 0.656, the value in the constant config;

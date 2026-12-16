@@ -4,6 +4,8 @@ Status, 2026-12-14: **a plan only.** None of it is built or decided. The quick-t
 
 **Corrected 2026-12-15:** with new, independent seeds T-a2 is no longer level with deterministic trial 40 ([findings.md](findings.md) §8). §1 and the decisions that rested on it are updated below.
 
+**Updated 2026-12-16, decided by the user:** the operator plans pickups with a constant that also sets the maximum ride time, and that constant (`const_PUDO_duration`) is calibrated ([findings.md](findings.md) §10; §2 below). The rest is still open.
+
 Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65; 1.959 against 2.375 with new seeds). Two things explain it (§5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
 
 ## 1. Starting point: quick tests on trial 65 (2026-12-13/14)
@@ -43,10 +45,13 @@ What the tests show:
 ### 2.1 Model changes (on `phase6-recalibration` only)
 - **Cancellation model:** the coin or the hazard model (§3). Decision 1.
 - **No-show fix** (§1). It is needed with the coin. The hazard model would have the guard built in.
-- **Extra stop time per pickup** (`extra_boarding_time`): added to each rider's real boarding time; 0 = no change. This is already written in the scratchpad copies (`TravelerModels.py` after the boarding-column read, plus a row in `calibration_params.py`).
+- **Planned stop times (decided, user 2026-12-16):** the operator plans every pickup at `const_PUDO_duration` instead of the rider's drawn time ± 65.6 %. The same constant is used in the maximum ride time, (direct time + constant) × (1 + detour factor / 100), as in the deterministic model. Vehicles still stop for the demand file's time.
+  - Drop-offs planned at 30 s, as in the deterministic model (suggested). The existing switch (`insertion_with_heterogenous_PUDO_duration` = FALSE) plans drop-offs at the constant too, so this needs a small code change (findings §10): keep the switch TRUE and, with a new config row, set the predicted boarding to the constant and the predicted drop-off to its real 30 s in `PlanRequest.py`.
+  - `max_rel_error_black_box_PUDO_duration` is then no longer used.
+- **Extra stop time per pickup** (`extra_boarding_time`): added to the boarding time in the demand file; 0 = no change. This is already written in the scratchpad copies (`TravelerModels.py` after the boarding-column read, plus a row in `calibration_params.py`).
 - **A new model variant** (e.g. `full_v2`) in `MODEL_SETTINGS`. `full` stays as it is, so the Phase 6 runs can still be reproduced.
 
-### 2.2 Free parameters (5; the deterministic calibration had 6)
+### 2.2 Free parameters (5 without `extra_boarding_time`, 6 with it; the deterministic calibration had 6)
 
 | Parameter | Bounds | Why |
 |---|---|---|
@@ -54,12 +59,20 @@ What the tests show:
 | `op_detour_time_factor` | 15–70 | as in Phase 6 |
 | `rider_decline_base` | 0.05–0.20 | as in Phase 6 |
 | `op_dispatch_delay` (peak) | 30–200 s | To-do item 1: the 60 s lower bound held the full model back (Decision 2) |
-| `extra_boarding_time` | 0–60 s | New; the quick tests did not settle it (Decision 3) |
+| `const_PUDO_duration` | 30–120 s (suggested) | **Free, decided by the user (2026-12-16).** Planned pickup stop and constant in the maximum ride time. The upper bound stays below the 160 s that suppressed pooling before Phase 3 |
+| `extra_boarding_time` | 0–60 s | Only if kept (Decision 3); the quick tests showed no clear benefit |
 
-Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the ride-time constant at 30 s (D7); the decline slope, the CVs and the no-show wait as in Phase 6. With the hazard model, see §3.4 for its parameters.
+**Reading the calibrated constant:**
+- In the test at trial 65's settings, the score barely responded between 52 and 120 s (findings §10), so the calibrated value may be only loosely determined. Check with 52 s on the best trial.
+- It mostly moves pooling, which the detour factor moves too, so the two can trade off against each other.
+- It is not comparable with the deterministic model's 64–77 s. There the constant is also the actual stop time.
+- With constant planning, rejections start about 2 points too low at trial 65's settings. The constant recovers only about 0.4 of that, so the wait cap has to do most of it.
+
+Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the decline slope, the CVs and the no-show wait as in Phase 6. With the hazard model, see §3.4 for its parameters.
 
 ### 2.3 Before the launch (local, in copies)
-- Regression check: rerun T-a2 with the committed code. It must reproduce 2.103 (seeds 42–46).
+- Regression check: rerun T-a2 with the committed code and the old stop planning. It must reproduce 2.103 (seeds 42–46).
+- Planned stop times: log one date. Pickups must be planned at the constant and drop-offs at 30 s, while vehicles stop for the demand file's time. With the old random draws kept and thrown away, as in the test, trial 65 at 52 s must reproduce 2.541 (new seeds).
 - Default check: one date with `extra_boarding_time` = 0. It must give output identical to a run without the row.
 - With the hazard model: the tests in §3.6 first.
 
@@ -72,7 +85,7 @@ Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the ride-t
 ### 2.5 Open decisions
 1. **Cancellation model:** the coin (tested in T-a2, no new FleetPy code, the same as the deterministic model) or the hazard model (§3; responds to the wait as real riders do, but needs new code and tests first). The case for the coin is weaker since the new-seed rerun of T-a2 (§1). Suggested: test the hazard model (§3.6) before choosing.
 2. **Lower bound for the peak delay:** 30 s (suggested), 0 s, or keep 60 s.
-3. **Extra stop time:** a free parameter (suggested), or leave it out to keep the model closer to the data.
+3. **Extra stop time:** leave it out (suggested since 2026-12-16: the quick tests showed no clear benefit, and `const_PUDO_duration` is now free), or keep it as a sixth free parameter. It is the only one of the two that changes how long vehicles actually stop.
 4. **The deterministic model:** recalibrate it with the same updates, or keep trial 40 / 32 / 37. Suggested: keep them. It already has the coin and an off-peak delay of 0, its peak delay landed inside the range, and its stop time is already free. With the hazard model the question opens again: should the deterministic model get the hazard model too?
 
 ## 3. The hazard model
@@ -145,4 +158,4 @@ Decision point after these tests: the coin or the hazard model for the recalibra
 
 ### 3.7 What it cannot do
 - It cannot show that riders respond to changes in their expected wait, as opposed to the wait itself. The data has no record of the expected wait over time. With b = 0, the response to a change comes only through exposure: a rider whose expected wait grows stays at risk for longer.
-- Its waiting part depends on the operator's expected pickup time. With the full model's ±65.6 % boarding-time prediction error, this estimate is noisy. The diffusion model has the same limitation.
+- Its waiting part depends on the operator's expected pickup time. The operator plans each pickup with a constant (§2.1), not the actual stop time, so this estimate is noisy. The diffusion model has the same limitation.

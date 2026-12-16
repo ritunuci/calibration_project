@@ -807,6 +807,8 @@ Bias (sim − real, mean over the 15 dates):
 - **The waits move the other way, but only a little.** With a larger error, the peak and off-peak waits get shorter (PM −32 → −46 s, off-peak +9 → −15 s, p90 −62 → −76 s). So part of the rejection gain at 100 % is given back in the waits.
 - Rides per veh-rev-h and cancellations do not change.
 
+**Update (2026-12-16, [det_vs_full/findings.md](../det_vs_full/findings.md) §10).** The "real" stop time here is the demand file's random draw. The 65.6 % is not supported by the data, and the rule rejects riders with long boarding times. For the recalibration the operator plans pickups with a calibrated constant instead, so the advice below applies only to the Phase 6 model.
+
 **For the next run.**
 - **Keep the error fixed at 65.6 %.** The effect over the whole plausible range (0.2) is about the size of the spread between the top Phase 6 settings (trials 65, 38, 49: within 0.04 ± 0.13). 100 % is not better than 65.6 % beyond noise.
 - **Do not calibrate it.** Like the late cancellations in §10, it would mainly act as one more knob on rejections rather than estimate a property of the operator.

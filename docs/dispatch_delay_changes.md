@@ -27,7 +27,7 @@ Both are off by default. With the Phase 6 rows empty the model is the Phase 3/5 
 Evidence in [analysis/phase3/findings.md](analysis/phase3/findings.md) §4–6 (`pickup_delay.py`):
 
 - Real riders served by a **free** vehicle less than half a mile away still wait a median **5.3 min**; in the simulation they waited about **1.1 min**. Fit of wait on empty distance: real 7.1 min + 1.7 min/mile, sim 1.2 min + 3.0 min/mile.
-- It is not time at the stop: the demand file's boarding time is the real `van_wait_time` (mean 52 s), so dwell was already modelled.
+- It is not time at the stop: the demand file's boarding times have the distribution of the real `van_wait_time` (mean 52 s), so dwell was already modelled.
 - So the real system has a **fixed delay of roughly 4–6 min before the vehicle arrives** (dispatch, the driver accepting, setting off). The model had none. For riders already queued it adds up along the queue, which is why the simulated waits were short at every queue depth and offered waits rarely reached the operator's cap.
 - FleetPy's existing `op_min_wait_time` does **not** do this (§5): it is a floor (short approaches lifted to the floor, longer ones unchanged), while the real delay is added to every wait; it even lowered rejections, because the cap moved with the earliest pickup. Hence a code change.
 

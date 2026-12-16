@@ -35,7 +35,7 @@ Mean over the two dates (per date: `pooling_levers.csv`):
 | Served | 304 | 341 | 356 | 353 | 362 | 368 | 321 |
 
 **How the settings work.**
-- **The operator plans every stop at `op_const_boarding_time`** (calibrated value 160 s). Vehicles actually stop for each rider's real boarding time from the demand file (mean 52 s, median 33 s); alighting is 30 s.
+- **The operator plans every stop at `op_const_boarding_time`** (calibrated value 160 s). Vehicles actually stop for each rider's boarding time in the demand file (mean 52 s, median 33 s; random draws, not recorded times, [det_vs_full/findings.md](../det_vs_full/findings.md) §10); alighting is 30 s.
 - **The same constant sets the detour allowance:** max ride time = (1 + `op_max_detour_time_factor`/100) × (direct time + `op_const_boarding_time`). This holds even when `hetpudo` is on.
 - **The effect of 160 s stops:** every extra stop looks about three times too expensive when the operator plans an insertion.
 
@@ -123,7 +123,7 @@ Source: `pickup_delay.py`. Riders served by a free vehicle: wait against the emp
 (Median wait in minutes by distance band.)
 
 - A real rider whose free vehicle is under half a mile away still waits 5.3 min; in the simulation they wait about 1 min.
-- **It is not time at the pickup.** The demand file's boarding time is the real `van_wait_time` (mean 52 s in both), so dwell is already modelled.
+- **It is not time at the pickup.** The demand file's boarding times have the distribution of the real `van_wait_time` (mean 52 s in both), so dwell is already modelled.
 - **The real system therefore has a fixed delay of roughly 4–6 min before the vehicle arrives:** dispatch, the driver accepting, setting off. The model has none.
 - This delay is in every real wait and, for riders already queued, it adds up along the chain. That explains why the simulated waits are short at every queue depth, and why offers rarely reach the cap.
 
