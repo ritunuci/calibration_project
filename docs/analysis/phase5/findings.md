@@ -94,7 +94,7 @@ Seed SD (5 seeds, mean over the two dates): waits 27–80 s, `wait_p90_peak` 33�
 - **The upper bounds are the only setting with an effect:**
   - the same trips ride 4–5 % faster on both dates;
   - the score is 0.35 worse on both dates.
-  - The likely cause is the 5-min redraw. A vehicle's progress on a link is a fraction of the link's current time, so a vehicle on a slow draw finishes the link at the next, usually faster, draw. That cuts the slow tail of the lognormal, and the cut grows with the CV. Not checked further.
+  - The likely cause is the 5-min redraw. A vehicle's progress on a link is a fraction of the link's current time, so a vehicle on a slow draw finishes the link at the next, usually faster, draw. That cuts the slow tail of the lognormal, and the cut grows with the CV. Not checked further here; confirmed on 2026-12-15 ([det_vs_full/findings.md](../det_vs_full/findings.md) §9).
 - **Why the effect is small:**
   - a trip crosses many links with independent draws, so the randomness largely averages out;
   - the operator plans with the means either way.

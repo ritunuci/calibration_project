@@ -352,3 +352,57 @@ Bias (sim − real, mean over the 15 dates, new seeds):
 - Limits: a small effect of either kind of randomness cannot be excluded. The tests use the validation dates, not the calibration score. No-shows and the boarding-time error were not part of the calibration, so they were not tested here.
 
 **For later runs (suggested, not decided):** different seeds on each date, in both calibration and validation. This matters most for the deterministic model.
+
+## 9. Why high travel-time CVs speed up the fleet (2026-12-15)
+
+**Question.** With all six `CV_group_*` at their upper bounds, rides get 3–5 % shorter ([phase5/findings.md](../phase5/findings.md) §2, [phase6/findings.md](../phase6/findings.md) §8). Both sections name the 5-min redraw as the likely cause, without testing it.
+
+**The expected mechanism.** Each link gets a new random travel time every 5 min. A vehicle that is on a link at that moment finishes it with the new draw. A slow draw keeps the vehicle on the link longer, so it is more likely to be replaced, usually by a faster one. To first order, a link with mean time m is shortened by m × CV² / (2 × redraw interval), as a share of m.
+
+**The test.** One change in `move_along_route` (`src/routing/NetworkBasic.py`): a vehicle keeps the travel time it got when it entered a link until it leaves the link. If the redraw is the cause, the speed-up must disappear. The change exists only in copies of the repo; with it switched off, the copy reproduces the existing full 65 run on 2024-02-28 exactly.
+
+CVs (peak / off-peak, groups 1, 2, 3): low = the fixed Phase 6 values, 0.05/0.05, 0.05/0.10, 0.30/0.20; high = the Phase 5 upper bounds, 0.70/0.50, 0.70/0.70, 1.10/0.90.
+
+**Links only, no riders.** 400 vehicles drive random routes on the real network with FleetPy's own movement code, 8:00–10:00, 3 seeds:
+
+| CVs | Redraw | Link time against its mean | First-order prediction | Links redrawn while a vehicle is on them |
+|---|---|---|---|---|
+| Low | every 300 s | −0.1 % | −0.1 % | 4.9 % |
+| Low | vehicle keeps its draw | 0.0 % | 0 | 0 |
+| Trial 32 (0.24/0.24, 0.43/0.10, 0.38/0.74) | every 300 s | −0.8 % | −0.8 % | 4.9 % |
+| High | every 300 s | **−3.3 %** | −3.5 % | 4.8 % |
+| High | vehicle keeps its draw | **0.0 %** | 0 | 0 |
+| High | every 900 s | −1.5 % | −1.2 % | 1.5 % |
+| High | every 100 s | −8.1 % | −10.4 % | 13.8 % |
+
+**Full simulation.** Full trial 65, 15 validation dates, the five new seeds per date of §8. Low CVs with the current redraw is the §8 run of full 65.
+
+| | Low, current redraw | Low, keeps its draw | High, current redraw | High, keeps its draw |
+|---|---|---|---|---|
+| Mean ride time | 725 s | 723 s | **703 s** | 726 s |
+| Median ride time ÷ direct time (seed 42) | 1.132 | 1.135 | 1.111 | 1.145 |
+| Link time against its mean | not logged | 0.0 % | **−3.7 %** | +0.2 % |
+| Validation score | 2.375 | 2.267 | 2.512 | 2.193 |
+| AM / PM / off-peak wait bias, s | −21 / −46 / +2 | −3 / −53 / +2 | −46 / −67 / −37 | +11 / −18 / +9 |
+| p90 peak wait bias, s | −79 | −61 | −89 | −14 |
+| Rejected % / peak rejected % bias | −0.23 / −0.88 | −0.10 / −0.64 | −0.25 / −1.06 | +0.30 / 0.00 |
+| Cancelled % bias | −1.96 | −2.01 | −2.63 | −1.65 |
+
+Paired by date:
+
+| Comparison | Ride time | Score | Verdict on the score |
+|---|---|---|---|
+| High − low, current redraw | **−3.1 ± 0.3 %**, shorter on 15 / 15 dates | +0.14 ± 0.13 | no difference |
+| High − low, vehicle keeps its draw | +0.3 ± 0.3 % | −0.07 ± 0.12 | no difference |
+| High CVs, keeps its draw − current redraw | +3.3 ± 0.3 %, longer on 14 / 15 dates | −0.32 ± 0.15 (2.2 SE), better on 12 / 15 dates | keeping the draw is better |
+| Low CVs, keeps its draw − current redraw | −0.3 ± 0.3 % | −0.11 ± 0.14 | no difference |
+
+In the high-CV run with the current redraw, the shortening grows with the link's mean time, as predicted: 0.7 % on links up to 10 s, 3.3 % at 20–40 s, 5.3 % at 40–80 s and 13.4 % above 160 s.
+
+**Findings.**
+- **The redraw is the cause.** The speed-up disappears when a vehicle keeps its draw, at link level and in the full simulation, and its size follows the prediction.
+- **At the fixed low CVs the effect is about 0.1 %**, so the Phase 6 calibration and validation results are not affected.
+- **The worse score at high CVs is not confirmed for trial 65** (+0.14 ± 0.13). Trial 38 gave +0.33 ± 0.14 with the seeds 42–46 (Phase 6 §8). The direction is the same.
+- **Without the speed-up, high CVs neither improve nor worsen the score.** This agrees with §8: link-level randomness has little effect on the 10 KPIs.
+
+**For later.** The redraw can stay as it is (D6) while the CVs stay low. Higher CVs, for example estimated from real travel times, would need the keep-the-draw rule first. Not decided.
