@@ -889,6 +889,55 @@ class FleetSimulationBase:
             del self.demand.waiting_rq[rid]
 
 
+    def _check_request_cancellations_hazard_model(self, sim_time):
+        """Post-match cancellation as a survival model. Each rider who accepted an offer is, with probability
+        hazard_p_early, an early canceller who cancels an exponential delay (mean hazard_early_mean_s) after the
+        request. Everyone else cancels at the rate hazard_rate_per_min * exp(hazard_slope_per_min * (W - W_ref)) while
+        waiting, W = current expected wait in minutes, refreshed every ETA_update_interval. The draw uses the time since
+        the last check, so the result does not depend on the time step. Riders in a vehicle and no-shows are not at risk.
+
+        :param sim_time: current simulation time
+        :return: None
+        """
+        par = self.scenario_parameters
+        p_early, early_mean = float(par[G_HAZARD_P_EARLY]), float(par[G_HAZARD_EARLY_MEAN])
+        rate_ref, slope = float(par[G_HAZARD_RATE]), float(par[G_HAZARD_SLOPE])
+        wait_ref = float(par[G_HAZARD_WAIT_REF])
+        cancelled = []
+        for rid, rq_obj in self.demand.waiting_rq.items():
+            chosen_operator = rq_obj.get_chosen_operator()
+            if rq_obj.no_show or rq_obj.get_service_vehicle() is not None or chosen_operator is None:
+                continue
+            if rq_obj.hazard_last_check is None:   # first check after the offer was accepted
+                rq_obj.hazard_last_check = rq_obj.rq_time
+                if np.random.random() < p_early:
+                    rq_obj.hazard_early_time = rq_obj.rq_time + np.random.exponential(early_mean)
+            if rq_obj.hazard_early_time is not None:
+                cancel = sim_time >= rq_obj.hazard_early_time
+            else:
+                rate = rate_ref
+                if slope != 0:
+                    if sim_time >= rq_obj.ETA_update_time_stamp:
+                        rq_obj.expected_pickup_time = self.operators[chosen_operator]._return_expected_pickup_time(rid)
+                        rq_obj.ETA_update_time_stamp = sim_time + par.get(G_ETA_UPDATE_INTERVAL, 60)
+                    if rq_obj.expected_pickup_time is not None:
+                        rq_obj.expected_wait_time = rq_obj.expected_pickup_time - rq_obj.rq_time
+                        rate = rate_ref * np.exp(slope * (rq_obj.expected_wait_time / 60 - wait_ref))
+                dt = (sim_time - rq_obj.hazard_last_check) / 60
+                cancel = dt > 0 and np.random.random() < 1 - np.exp(-rate * dt)
+            rq_obj.hazard_last_check = sim_time
+            if cancel:
+                cancelled.append((rid, rq_obj, chosen_operator))
+
+        for rid, rq_obj, chosen_operator in cancelled:
+            rq_obj.hazard_cancelled = True
+            self.operators[chosen_operator].waiting_user_cancels_request(rid, sim_time)
+            rq_obj.leave_system_time = sim_time
+            self.demand.record_user(rid)
+            del self.demand.rq_db[rid]
+            del self.demand.waiting_rq[rid]
+
+
     def _check_request_cancellations_deterministic_model(self, sim_time):
         """This method builds the interface for traveler models, where users can cancel their booking as per the
          deterministic model.

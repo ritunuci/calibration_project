@@ -4,7 +4,7 @@ of the runs. Extends docs/analysis/phase6/cancel_timing.py to the deterministic 
 
 Diffusion model: cancel time = diffusion_decision_time - rq_time. Deterministic model: cancel time =
 deterministic_cancel_timestamp - rq_time for riders with deterministic_cancelled True (the coin came up and the rider
-was not yet picked up).
+was not yet picked up). Hazard model: cancel time = decision_time - rq_time for riders with hazard_cancelled True.
 
 "Largest gap" is the largest difference, in percentage points, between the simulated and the real share cancelled
 within 60, 200, 600 and 1200 s: a coarse Kolmogorov-Smirnov distance on the bands that Phase 6 findings §10 reports
@@ -38,6 +38,9 @@ def sim_cancel_times(run):
         if "deterministic_cancelled" in u and is_true(u.deterministic_cancelled).any():
             c = u[is_true(u.deterministic_cancelled)]
             t, end = c.deterministic_cancel_timestamp - c.rq_time, pd.Series(np.nan, index=c.index)
+        elif "hazard_cancelled" in u and is_true(u.hazard_cancelled).any():
+            c = u[is_true(u.hazard_cancelled)]
+            t, end = c.decision_time - c.rq_time, pd.Series(np.nan, index=c.index)
         else:
             c = u[is_true(u.diffusion_cancelled)]
             t, end = c.diffusion_decision_time - c.rq_time, is_true(c.max_diff_dec_time_reached).astype(float)

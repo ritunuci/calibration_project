@@ -32,6 +32,7 @@ MODEL_SETTINGS = {
         "max_rel_error_black_box_PUDO_duration": 65.60244936,           # operator's stop-time prediction error [%]
         "no_show_feature": "TRUE",                                      # real no-shows do not show up
         "cancellation_model": "diffusion",                              # post-match cancellation
+        "op_plan_stops_with_const_boarding_time": 0,                    # plan each stop with the predicted time
     },
     "deterministic": {
         "stochastic_tt": "FALSE",
@@ -41,9 +42,27 @@ MODEL_SETTINGS = {
         "no_show_feature": "FALSE",                     # no-shows ride (they stay in the demand)
         "cancellation_model": "deterministic",          # coin with deterministic_user_cancel_prob
         "deterministic_user_cancel_prob": 0.07997,      # from the data, never calibrated (user, 2026-12-08)
+        "op_plan_stops_with_const_boarding_time": 0,    # no effect here: planned and real stop times are the same
     },
 }
+# Full model with the hazard cancellation model (docs/analysis/det_vs_full/recalibration_plan.md, 2026-12-17). Two
+# changes to "full": riders cancel by the hazard model instead of the diffusion model, and the operator plans every
+# pickup with the calibrated constant const_PUDO_duration (max_rel_error_black_box_PUDO_duration then has no effect on
+# the plans). The hazard values are estimated from the real cancel times (48 calibration dates; hazard_fit.py in the same
+# folder) and are not calibrated; the 4 % wait effect is the least certain one (the data points to about 2-4 %).
+MODEL_SETTINGS["full_hazard"] = {
+    **MODEL_SETTINGS["full"],
+    "cancellation_model": "hazard",
+    "op_plan_stops_with_const_boarding_time": 1,
+    "hazard_p_early": 0.0333,           # share of riders who cancel soon after booking ...
+    "hazard_early_mean_s": 54.6,        # ... on average this long after the request (s)
+    "hazard_rate_per_min": 0.00289,     # everyone else: cancellation rate per minute at the reference wait
+    "hazard_slope_per_min": 0.04,       # the rate rises by about 4 % per extra minute of expected wait
+    "hazard_wait_ref_min": 15,
+}
 MODELS = tuple(MODEL_SETTINGS)
+# hazard values that a parameter set may override (write_parameters), e.g. vali_script_sc_3.py --set, for sensitivity runs
+HAZARD_PARAM_NAMES = ("hazard_p_early", "hazard_early_mean_s", "hazard_rate_per_min", "hazard_slope_per_min")
 
 # constant-config row <- calibration parameter
 CONFIG_ROWS = {
@@ -70,18 +89,24 @@ def write_parameters(params, const_config_path, edge_path, model="full"):
     file in place. A parameter set from Phase 5 or earlier runs as before: without op_dispatch_delay_offpeak it gets
     the peak delay off-peak too (one delay all day), and without decision_time_constant the row stays empty, so the
     cancellation model uses decision_feedback_rate (TravelerModels.decision_model).
-    model: "full" or "deterministic" (MODEL_SETTINGS). In the deterministic model FleetPy ignores the travel-time CVs
-    and the diffusion parameters, so they may be any values."""
+    model: one of MODELS (MODEL_SETTINGS). In the deterministic model FleetPy ignores the travel-time CVs and the
+    diffusion parameters, so they may be any values; in full_hazard it ignores the diffusion parameters.
+    Values in params named in HAZARD_PARAM_NAMES replace those of MODEL_SETTINGS (only for a hazard model)."""
     if model not in MODEL_SETTINGS:
         raise ValueError(f"model {model!r}; use one of {', '.join(MODELS)}")
     v = {k: float(x) for k, x in params.items()}
+    settings = {**FIXED_SETTINGS, **MODEL_SETTINGS[model]}
+    hazard = {k: v[k] for k in HAZARD_PARAM_NAMES if k in v}
+    if hazard and settings["cancellation_model"] != "hazard":
+        raise ValueError(f"{', '.join(hazard)} given, but model {model!r} does not use the hazard cancellation model")
+    settings.update(hazard)
     v.setdefault("op_dispatch_delay_offpeak", v["op_dispatch_delay"])
     v.setdefault("decision_time_constant", float("nan"))
     cfg = pd.read_csv(const_config_path, index_col=0)
     for row, name in CONFIG_ROWS.items():
         cfg.loc[row, "Parameter_Value"] = v[name]
     cfg.loc["decision_threshold_lower", "Parameter_Value"] = -v["decision_threshold"]
-    for key, val in {**FIXED_SETTINGS, **MODEL_SETTINGS[model]}.items():
+    for key, val in settings.items():
         cfg.loc[key, "Parameter_Value"] = val
 
     # travel-time CV per highway group (groups other than 1 and 2 use the group-3 values)

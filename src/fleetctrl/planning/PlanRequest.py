@@ -25,7 +25,7 @@ class PlanRequest:
                  max_constant_detour_time : int=None, add_constant_detour_time : int=None, min_detour_time_window : int=None,
                  boarding_time : int=0, pickup_pos : tuple=None, dropoff_pos : tuple=None, 
                  walking_time_start : float=0, walking_time_end : float=0, sub_rid_id=None,
-                 max_trip_time_with_predicted_boarding : bool=False):
+                 max_trip_time_with_predicted_boarding : bool=False, plan_stops_with_const_boarding : bool=False):
         """
         :param rq: reference to traveller object which is requesting a trip
         :param routing_engine: reference to network object
@@ -44,6 +44,9 @@ class PlanRequest:
         :param max_trip_time_with_predicted_boarding: Phase 6 (plan.md D7). If True and heterogeneous PUDO durations
             are on, the maximum trip time is computed with the rider's predicted boarding duration instead of
             boarding_time (default False: original behaviour)
+        :param plan_stops_with_const_boarding: If True and heterogeneous PUDO durations are on, the operator plans the
+            pickup stop with boarding_time and the drop-off with its time in the demand file, instead of the rider's
+            times +- a random error (default False: original behaviour)
         """
         # copy from rq
         self.traveler_rq_obj = rq                    # Ritun added
@@ -105,6 +108,11 @@ class PlanRequest:
                                                                                     lower_bound_black_box=rq.lower_bound_black_box_PUDO_dur,
                                                                                     upper_bound_black_box=rq.upper_bound_black_box_PUDO_dur)
 
+            if plan_stops_with_const_boarding:
+                # The draws above are kept and overwritten, so that a run uses the same random numbers (and rider
+                # decisions) as a run with the random prediction error
+                self.predicted_duration_boarding = boarding_time
+                self.predicted_duration_alighting = self.real_duration_alighting
             rq.op_predicted_boarding_time = self.predicted_duration_boarding
             rq.op_predicted_alighting_time = self.predicted_duration_alighting
             # Phase 6 (plan.md D7): the maximum trip time uses the rider's predicted boarding duration (the value the

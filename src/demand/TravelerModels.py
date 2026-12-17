@@ -85,6 +85,9 @@ class RequestBase(metaclass=ABCMeta):
         self.cancel_later_flag = False
         self.cancel_decision_made = False        # Ritun: deterministic model draws the cancellation coin exactly once per request
         self.deterministic_cancelled = False     # True only when the deterministic model actually cancelled the request
+        self.hazard_cancelled = False            # hazard model: cancelled the request
+        self.hazard_last_check = None            # hazard model: time of the last check (None = not checked yet)
+        self.hazard_early_time = None            # hazard model: cancel time of an early canceller (None = not one)
         self.initial_exp_wait_time_calculated = False          # Ritun added
         self.initial_exp_wait_time = None          # Ritun added
         self.expected_wait_time = None          # Ritun added
@@ -234,6 +237,8 @@ class RequestBase(metaclass=ABCMeta):
         record_dict[G_RQ_DETERMINISTIC_CANCEL] = self.cancel_later_flag
         record_dict[G_RQ_DETERMINISTIC_CANCEL_TIMESTAMP] = self.cancel_later_timestamp
         record_dict[G_RQ_DETERMINISTIC_CANCELLED] = self.deterministic_cancelled
+        record_dict[G_RQ_HAZARD_CANCELLED] = self.hazard_cancelled
+        record_dict[G_RQ_HAZARD_EARLY] = self.hazard_early_time is not None
         record_dict[G_RQ_NO_SHOW_OUTPUT] = self.no_show
         record_dict[G_RQ_DIFFUSION_STATE_VALUES] = self.diffusion_state_values
 

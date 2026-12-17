@@ -9,6 +9,9 @@ Options:
   --study NAME   calibration study folder to take trials from (default: the Phase 6 study)
   --name NAME    output folder in calibration_outputs/ (default: vali_fit_of_<study>_<params>_<dates>)
   --only D1,D2   run only these dates (for tests)
+  --model NAME   model variant (default: the study's)
+  --seed-block B 0 = seeds 42-46 on every date (default), 1 or more = each date its own seeds (fleetpy_seeds.py)
+  --set P=VALUE  override one parameter, hazard values included, e.g. --set hazard_slope_per_min=0.02
 Outputs in calibration_outputs/<name>/: <weekday>_sim.csv (seed means per date), kpis_by_seed.csv (one row per date and
 seed, for the energy score), params.json (the parameters run), travel_time_comparison.csv, ODT_bins_std.csv, run_log.txt.
 Compare with the real data: python vali_compare_sc_3.py label=calibration_outputs/<name> ...
@@ -41,7 +44,8 @@ from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
 from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective KPIs
-from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phase 5: parameter set -> FleetPy inputs
+from calibration_params import write_parameters, MODELS, MODEL_SETTINGS, HAZARD_PARAM_NAMES   # parameter set -> FleetPy inputs
+from fleetpy_seeds import SEED_LABELS, fleetpy_seed, write_scenario_seeds   # seeds per date (--seed-block)
 # from ax.storage.json_store.save import save_experiment
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -64,6 +68,9 @@ ap.add_argument("--model", choices=MODELS, default=None,
                 help="model variant (calibration_params.MODEL_SETTINGS); default: the study's model (its model.json, "
                      "written by the calibration script), else full. A model other than full is appended to the "
                      "default folder name")
+ap.add_argument("--seed-block", type=int, default=0,
+                help="0 = seeds 42-46 on every date (default), 1 or more = each date its own seeds (fleetpy_seeds.py); "
+                     "appended to the default folder name")
 ARGS = ap.parse_args()
 ONLY_DATES = set(ARGS.only.split(",")) if ARGS.only else None
 
@@ -78,10 +85,11 @@ MODEL = ARGS.model or (study_model(ARGS.study) if ARGS.params != "hand" else "fu
 
 calibration_study_folder_name = ARGS.name or f"vali_fit_of_{ARGS.study}_" \
     f"{'trial' + ARGS.params if ARGS.params.isdigit() else ARGS.params}_{ARGS.dates}" \
-    f"{'' if MODEL == 'full' else '_' + MODEL}"
+    f"{'' if MODEL == 'full' else '_' + MODEL}{f'_seeds{ARGS.seed_block}' if ARGS.seed_block else ''}"
 
 fleetpy_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot.csv"
 fleetpy_const_config_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/constant_config_depot_cali_sc_1.csv"
+fleetpy_scenario_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot_cali_sc_1.csv"   # random seeds
 real_cali_dir = PROJECT_ROOT / "output_for_calibration/real_data"
 
 
@@ -156,10 +164,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # ----------------------------------------------------------------------------------------------------------------------
-# RANDOM_SEEDS_FOR_FLEETPY = [42]   # Just 1 replication
-RANDOM_SEEDS_FOR_FLEETPY = []
-for i in range(42, 47):
-    RANDOM_SEEDS_FOR_FLEETPY.append(i)
+RANDOM_SEEDS_FOR_FLEETPY = list(SEED_LABELS)   # labels of the result folders; the seeds depend on --seed-block
 SEED_ROWS = []   # one KPI row per date and seed -> kpis_by_seed.csv
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -250,11 +255,12 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_m
             morning_peak_wait_time,
             evening_peak_wait_time,
             float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
-            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (diffusion or deterministic model)
+            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (any cancellation model)
             np.mean(df_user_stats["travel_time_sim"]),
             *sim_extra_kpis(df_user_stats, pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "2-0_op-stats.csv")),
         ])
-        SEED_ROWS.append({"date": file_name_without_ext, "seed": rs, **dict(zip(KPI_COLS[1:], seed_kpis[-1]))})
+        SEED_ROWS.append({"date": file_name_without_ext, "seed": rs, **dict(zip(KPI_COLS[1:], seed_kpis[-1])),
+                          "fleetpy_seed": fleetpy_seed(file_name_without_ext, rs, ARGS.seed_block)})
 
     avg_kpis = np.mean(seed_kpis, axis=0)
     kpi_vec = np.array([file_name_without_ext, *avg_kpis])
@@ -378,6 +384,8 @@ def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
         print(f"{Fore.GREEN}Running Fleetpy for: {str(file_name)} file of {day} {Style.RESET_ALL}")
         # logger.info(f"Running Fleetpy for: {str(file_name)} file of {day}")			# Comment this later
         time.sleep(1)
+        logger.info(f"FleetPy seeds for {file_name_without_ext}: "
+                    f"{write_scenario_seeds(fleetpy_scenario_file_path, file_name_without_ext, ARGS.seed_block)}")
         run_fleetpy_replications(file_name, day, active_fleetsize_path)
         day_kpi_vec, pooled_tt_mean_dict = read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_mean_dict, file_name, file_name_without_ext)
         
@@ -418,7 +426,8 @@ def collect_output():
 
 def send_instruction(params):
     # the run edits these FleetPy inputs in place; put them back afterwards, also on failure
-    inputs = [fleetpy_const_config_input_file_path, fleetpy_edge_input_file_path, active_fleetsize_path]
+    inputs = [fleetpy_const_config_input_file_path, fleetpy_edge_input_file_path, active_fleetsize_path,
+              fleetpy_scenario_file_path]
     bak = Path(tempfile.mkdtemp(prefix="vali_inputs_"))
     for f in inputs:
         shutil.copy2(f, bak / f.name)
@@ -461,8 +470,9 @@ HAND_PARAMS = {
 
 # all parameter names calibration_params.write_parameters knows; the Phase 6 ones are optional:
 # op_dispatch_delay_offpeak defaults to op_dispatch_delay (one delay all day, as in Phase 5) and
-# decision_time_constant to empty (the Phase 5 cancellation model)
-ALL_PARAM_NAMES = list(HAND_PARAMS) + ["op_dispatch_delay_offpeak", "decision_time_constant"]
+# decision_time_constant to empty (the Phase 5 cancellation model). The hazard values come from the model variant
+# (calibration_params.MODEL_SETTINGS) unless given here.
+ALL_PARAM_NAMES = list(HAND_PARAMS) + ["op_dispatch_delay_offpeak", "decision_time_constant", *HAZARD_PARAM_NAMES]
 
 
 def params_from_study(study, which):
@@ -499,7 +509,7 @@ if ARGS.set:
     VALI_PARAMS.update(overrides)
     info["overrides"] = overrides
 info.update({"dates": ARGS.dates, "demand_folder": fleetpy_demand_folder_path_main.name, "only": ARGS.only,
-             "model": MODEL, "model_settings": MODEL_SETTINGS[MODEL], "params": VALI_PARAMS})
+             "seed_block": ARGS.seed_block, "model": MODEL, "model_settings": MODEL_SETTINGS[MODEL], "params": VALI_PARAMS})
 (cali_output_folder_path / "params.json").write_text(json.dumps(info, indent=2))
 logger.info(f"Validation run {calibration_study_folder_name}: {json.dumps(info)}")
 send_instruction(VALI_PARAMS)

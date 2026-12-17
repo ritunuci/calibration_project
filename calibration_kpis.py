@@ -68,7 +68,7 @@ def sim_cancelled_pct(df_user_stats, num_offers_created):
         return 0.0
     u = df_user_stats
     cancelled = pd.Series(False, index=u.index)
-    for col in ("diffusion_cancelled", "deterministic_cancelled"):
+    for col in ("diffusion_cancelled", "deterministic_cancelled", "hazard_cancelled"):
         if col in u.columns:
             cancelled |= _true(u[col])
     return 100.0 * float(cancelled.sum()) / num_offers_created

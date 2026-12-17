@@ -143,6 +143,10 @@ G_OP_DISPATCH_DELAY_PEAK_WINDOWS = "op_dispatch_delay_peak_windows"
 # Phase 6 (plan.md D7): 1 = with heterogeneous PUDO durations, the maximum trip time uses each rider's predicted boarding
 # duration instead of op_const_boarding_time. 0 = off (default, original behaviour)
 G_OP_MAX_TRIP_TIME_PRED_BOARDING = "op_max_trip_time_with_predicted_boarding"
+# Hazard recalibration: 1 = the operator plans every pickup stop with the constant op_const_boarding_time and every
+# drop-off with its time in the demand file (30 s for all riders), instead of the rider's time +- a random error. Needs
+# insertion_with_heterogenous_PUDO_duration. Vehicles still stop for the demand file's times. 0 = off (default)
+G_OP_PLAN_STOPS_CONST_BT = "op_plan_stops_with_const_boarding_time"
 # Phase 3: 1 = a new rider's pick-up may not be planned before pick-ups already planned (real operator: only ~9 % of
 # queued riders are overtaken; FleetPy's free insertion ~36 %). Drop-offs can still be interleaved. 0 = off (default)
 G_OP_FIFO_PICKUPS = "op_fifo_pickups"
@@ -462,6 +466,7 @@ G_ETA_UPDATE_INTERVAL = "ETA_update_interval"
 # Post-match cancellation model in ImmediateDecisionsSimulation (write the value in lower case):
 #   diffusion      diffusion model (full model); also used when the row is missing or empty
 #   deterministic  coin with probability deterministic_user_cancel_prob, cancel at rq_time + 0.5 * offered wait
+#   hazard         survival model: an early share soon after booking, plus a rate per minute while waiting (hazard_* rows)
 #   none           no rider cancels after accepting an offer
 # "None" with a capital N is read as empty and gives diffusion.
 G_CANCELLATION_MODEL = "cancellation_model"
@@ -476,6 +481,15 @@ G_RQ_DETERMINISTIC_CANCEL_TIMESTAMP = "deterministic_cancel_timestamp"
 # True only when the deterministic model actually cancelled the request. deterministic_cancel_flag stays True when the
 # rider was picked up before the cancel time and the cancellation was skipped.
 G_RQ_DETERMINISTIC_CANCELLED = "deterministic_cancelled"
+# Hazard cancellation model (cancellation_model = hazard), see
+# FleetSimulationBase._check_request_cancellations_hazard_model
+G_HAZARD_P_EARLY = "hazard_p_early"              # share of riders who cancel soon after booking
+G_HAZARD_EARLY_MEAN = "hazard_early_mean_s"      # their mean delay after the request, seconds (exponential)
+G_HAZARD_RATE = "hazard_rate_per_min"            # everyone else: cancellation rate per minute at the reference wait
+G_HAZARD_SLOPE = "hazard_slope_per_min"          # change of log(rate) per minute of expected wait; 0 = constant rate
+G_HAZARD_WAIT_REF = "hazard_wait_ref_min"        # reference expected wait, minutes
+G_RQ_HAZARD_CANCELLED = "hazard_cancelled"       # the hazard model cancelled the request (at decision_time)
+G_RQ_HAZARD_EARLY = "hazard_early"               # the rider was drawn as an early canceller
 
 # optional input data (and output)
 # --------------------------------

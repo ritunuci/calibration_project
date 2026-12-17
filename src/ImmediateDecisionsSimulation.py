@@ -64,9 +64,9 @@ class ImmediateDecisionsSimulation(FleetSimulationBase):
         # post-match cancellation model, config row cancellation_model (G_CANCELLATION_MODEL); missing or empty = diffusion
         model = scenario_parameters.get(G_CANCELLATION_MODEL)
         self.cancellation_model = "diffusion" if model is None else str(model).strip().lower()
-        if self.cancellation_model not in ("diffusion", "deterministic", "none"):
+        if self.cancellation_model not in ("diffusion", "deterministic", "hazard", "none"):
             raise ValueError(f"Scenario parameter {G_CANCELLATION_MODEL} = {model!r}; "
-                             f"use diffusion, deterministic or none")
+                             f"use diffusion, deterministic, hazard or none")
         LOG.info(f"post-match cancellation model: {self.cancellation_model}")
 
     def step(self, sim_time):
@@ -122,6 +122,10 @@ class ImmediateDecisionsSimulation(FleetSimulationBase):
         elif self.cancellation_model == "deterministic":
             self._check_request_cancellations_deterministic_model(sim_time)
             self.cancel_later_request_removal(sim_time, self.time_step)
+
+        # 4d) Hazard model: an early share soon after booking, plus a rate per minute while waiting
+        elif self.cancellation_model == "hazard":
+            self._check_request_cancellations_hazard_model(sim_time)
 
         # 5)
         for op in self.operators:

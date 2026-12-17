@@ -84,10 +84,12 @@ def sim_riders(run):
         none = pd.Series(False, index=u.index)
         dc = is_true(u.diffusion_cancelled) if "diffusion_cancelled" in u else none
         detc = is_true(u.deterministic_cancelled) if "deterministic_cancelled" in u else none
+        haz = is_true(u.hazard_cancelled) if "hazard_cancelled" in u else none
         ns = is_true(u.no_show_stat) if "no_show_stat" in u else none
-        canc = dc | detc
+        canc = dc | detc | haz
         comp = u.pickup_time.notna() & ~canc & ~ns
         t_c = np.where(detc, u.get("deterministic_cancel_timestamp", np.nan), u.get("diffusion_decision_time", np.nan))
+        t_c = np.where(haz, u.decision_time, t_c)   # hazard model: cancelled at decision_time
         rows.append(pd.DataFrame({
             "date": date, "REQUEST_TIME": pd.Timestamp(date) + pd.to_timedelta(u.rq_time, unit="s"),
             "TRIP_OUTCOME": np.where(comp, "Completed", np.where(canc, "Cancelled", np.where(ns, "No-Showed", "other"))),

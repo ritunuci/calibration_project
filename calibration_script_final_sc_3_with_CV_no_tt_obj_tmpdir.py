@@ -24,6 +24,7 @@ from ax.adapter.registry import Generators
 from fleet_availability import write_active_fleet_file
 from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective
 from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phase 5: parameter set -> FleetPy inputs
+from fleetpy_seeds import write_scenario_seeds   # seeds per date (--seed-block)
 # from ax.storage.json_store.save import save_experiment
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -35,15 +36,18 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 calibration_study_folder_name = "calibration_sc_3_phase6-recalibration_Nov_22nd_no_tt_obj_claude"
 # calibration_study_folder_name = "testing_TBD"
 
-# Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model) or deterministic. Without
-# --study, a deterministic study gets "_deterministic" appended to the folder name above. --study sets the folder name
-# as given (the HPC job scripts pass it, so the job and the script always use the same folder). Pass the same --model
-# when resuming: the script stops if the study folder was started with another model.
+# Model variant (calibration_params.MODEL_SETTINGS): full (default, the Phase 6 model), deterministic or full_hazard.
+# Without --study, a study of another model than full gets "_<model>" appended to the folder name above. --study sets the
+# folder name as given (the HPC job scripts pass it, so the job and the script always use the same folder). Pass the same
+# --model and --seed-block when resuming: the script stops if the study folder was started with other ones.
 _ap = argparse.ArgumentParser(description="Calibrate FleetPy (scenario 3) with Ax.")
 _ap.add_argument("--model", choices=MODELS, default="full", help="model variant, see calibration_params.MODEL_SETTINGS")
 _ap.add_argument("--study", default=None, help="study folder name in calibration_outputs/ (default: set in the script)")
+_ap.add_argument("--seed-block", type=int, default=0,
+                 help="0 = seeds 42-46 on every date (default), 1 or more = each date its own seeds (fleetpy_seeds.py)")
 _args = _ap.parse_args()
 MODEL = _args.model
+SEED_BLOCK = _args.seed_block
 if _args.study:
     calibration_study_folder_name = _args.study
 elif MODEL != "full":
@@ -51,6 +55,7 @@ elif MODEL != "full":
 
 fleetpy_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot.csv"
 fleetpy_const_config_input_file_path = PROJECT_ROOT / "studies/example_study/scenarios/constant_config_depot_cali_sc_1.csv"
+fleetpy_scenario_file_path = PROJECT_ROOT / "studies/example_study/scenarios/example_depot_cali_sc_1.csv"   # random seeds
 fleetpy_demand_folder_path_main = PROJECT_ROOT / "data/demand/example_demand/matched/example_network"
 fleetpy_edge_input_file_path = PROJECT_ROOT / "data/networks/example_network/base/edges.csv"
 # fleetpy_output_folder_path = PROJECT_ROOT / "studies/example_study/results/example_depot_time_pool_irsonly_sc_1"
@@ -58,18 +63,19 @@ fleetpy_replication_output_path = PROJECT_ROOT / "studies/example_study/results/
 raw_requests_folder_path = PROJECT_ROOT / "raw_rq_files_3_3_ODT_bins"           # Change this
 
 cali_output_folder_path = PROJECT_ROOT / "calibration_outputs" / calibration_study_folder_name
-# A study that already has trials keeps its model; checked before anything is written into the folder. Studies from
-# before model.json (Phase 6 and earlier) used the full model.
+# A study that already has trials keeps its model and seed block; checked before anything is written into the folder.
+# Studies from before model.json (Phase 6 and earlier) used the full model; without a seed_block entry, seeds 42-46.
 _model_path = cali_output_folder_path / "model.json"
 if _model_path.exists():
-    _study_model = json.loads(_model_path.read_text())["model"]
+    _study_info = json.loads(_model_path.read_text())
 elif (cali_output_folder_path / "convergence_log.csv").exists():
-    _study_model = "full"
+    _study_info = {"model": "full"}
 else:
-    _study_model = MODEL
-if _study_model != MODEL:
-    raise SystemExit(f"Study {calibration_study_folder_name} was started with --model {_study_model}, "
-                     f"not {MODEL}; pass --model {_study_model} or use another --study")
+    _study_info = {"model": MODEL, "seed_block": SEED_BLOCK}
+if (_study_info["model"], _study_info.get("seed_block", 0)) != (MODEL, SEED_BLOCK):
+    _started = f"--model {_study_info['model']} --seed-block {_study_info.get('seed_block', 0)}"
+    raise SystemExit(f"Study {calibration_study_folder_name} was started with {_started}, "
+                     f"not --model {MODEL} --seed-block {SEED_BLOCK}; pass {_started} or use another --study")
 os.makedirs(cali_output_folder_path, exist_ok=True)
 
 ODT_bins_std_folder_path = cali_output_folder_path / "files_for_ODT_bins_std_cal"
@@ -282,6 +288,37 @@ if MODEL == "deterministic":
     })
     PARAMETER_CONSTRAINTS = []
 
+# Full model with the hazard cancellation model (--model full_hazard; docs/analysis/det_vs_full/recalibration_plan.md,
+# agreed with the user 2026-12-17): 5 free parameters. const_PUDO_duration is free because the operator now plans every
+# pickup with it; it also sets the max ride time, but not how long vehicles really stop. The hazard values are fitted to
+# the data and stay fixed (calibration_params.MODEL_SETTINGS). The off-peak delay is fixed at 0 s, where both earlier
+# calibrations pushed it. The diffusion parameters are unused; they keep trial 65's values only because
+# calibration_params.write_parameters writes their rows.
+elif MODEL == "full_hazard":
+    param_names = [
+        "op_max_wait_time",
+        "op_detour_time_factor",
+        "const_PUDO_duration",          # planned pickup stop and constant in the max ride time (s)
+        "rider_decline_base",
+        "op_dispatch_delay",
+    ]
+    param_bounds = {
+        "op_max_wait_time": param_bounds["op_max_wait_time"],
+        "op_detour_time_factor": param_bounds["op_detour_time_factor"],
+        "const_PUDO_duration": (30.0, 120.0),       # real boarding times: mean ~52 s
+        "rider_decline_base": param_bounds["rider_decline_base"],
+        "op_dispatch_delay": (30.0, 200.0),         # the 60 s lower bound held the full model back (findings.md §7)
+    }
+    FIXED_PARAMS = {k: v for k, v in FIXED_PARAMS.items() if k != "const_PUDO_duration"}
+    FIXED_PARAMS.update({
+        "op_dispatch_delay_offpeak": 0.0,
+        "diffusion_wait_time_bound_lower": 1602.07,     # this one and the next three: unused by the hazard model
+        "decision_time_constant": 600.0,
+        "decision_threshold": 100.0,
+        "random_term_variance": 0.5,
+    })
+    PARAMETER_CONSTRAINTS = []
+
 assert not set(FIXED_PARAMS) & set(param_names), "a parameter cannot be both free and fixed"
 assert list(param_bounds) == param_names, "param_bounds must list the parameters in param_names order"
 
@@ -292,7 +329,7 @@ with open(cali_output_folder_path / "fixed_params.json", "w") as _fp:
     json.dump(FIXED_PARAMS, _fp, indent=2)
 # ... and the model variant, so vali_script_sc_3.py validates the study with the same model (checked at the top)
 with open(_model_path, "w") as _fp:
-    json.dump({"model": MODEL, "settings": MODEL_SETTINGS[MODEL]}, _fp, indent=2)
+    json.dump({"model": MODEL, "seed_block": SEED_BLOCK, "settings": MODEL_SETTINGS[MODEL]}, _fp, indent=2)
 
 ax_parameters = [
     {"name": name, "type": "range", "bounds": [lb, ub], "value_type": "float"}
@@ -423,7 +460,7 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, fil
             evening_peak_wait_time,
             # float((morning_peak_wait_time + evening_peak_wait_time)/2),        # wait time peak
             float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
-            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (diffusion or deterministic model)
+            sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (any cancellation model)
             *sim_extra_kpis(df_user_stats, df_op_stats),   # Phase 4: wait_p90_peak, peak_rejected_pct, pooled_pct
         ], dtype=float)
         file_Z_samples_raw.append(kpi_vec)
@@ -607,6 +644,8 @@ def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
         print(f"{Fore.GREEN}Running Fleetpy for: {str(file_name)} file of {day} {Style.RESET_ALL}")
         # logger.info(f"Running Fleetpy for: {str(file_name)} file of {day}")			# Comment this later
         time.sleep(1)
+        logger.info(f"FleetPy seeds for {file_name_without_ext}: "
+                    f"{write_scenario_seeds(fleetpy_scenario_file_path, file_name_without_ext, SEED_BLOCK)}")
         run_fleetpy_replications(file_name, day, active_fleetsize_path)
         file_Z_samples_raw, pooled_tt_mean_dict = read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, file_name)
         file_Z_samples_raw = np.vstack(file_Z_samples_raw)       # From the simulated replications

@@ -46,9 +46,11 @@ def rider_stats(folder):
         srv = u.pickup_time.notna(); a["served"] = int(srv.sum())
         dc = true(u.diffusion_cancelled) if "diffusion_cancelled" in u else pd.Series(False, index=u.index)
         detc = true(u.deterministic_cancelled) if "deterministic_cancelled" in u else pd.Series(False, index=u.index)
-        a["cancelled"] = int((dc | detc).sum())
+        haz = true(u.hazard_cancelled) if "hazard_cancelled" in u else pd.Series(False, index=u.index)
+        a["cancelled"] = int((dc | detc | haz).sum())
         ct = pd.concat([(u.diffusion_decision_time - u.rq_time)[dc],
-                        (u.deterministic_cancel_timestamp - u.rq_time)[detc]])
+                        (u.deterministic_cancel_timestamp - u.rq_time)[detc],
+                        (u.decision_time - u.rq_time)[haz]])
         a["cancel time median s"] = ct.median()
         a["cancel at >= 1700 s %"] = 100 * (ct >= 1700).mean() if len(ct) else np.nan
         a["no-shows"] = int(true(u.no_show_stat).sum()) if "no_show_stat" in u else 0

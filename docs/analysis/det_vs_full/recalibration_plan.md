@@ -1,12 +1,10 @@
 # Recalibrating the full model, and a hazard model for cancellations
 
-Status, 2026-12-14: **a plan only.** None of it is built or decided. The quick-test code exists only in scratchpad copies and is not committed. We will come back to this later.
+**Status, 2026-12-17: the full model is being recalibrated with the hazard model** (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`. The model code is built and checked (§5). The HPC job is not prepared or launched yet.
 
-**Corrected 2026-12-15:** with new, independent seeds T-a2 is no longer level with deterministic trial 40 ([findings.md](findings.md) §8). §1 and the decisions that rested on it are updated below.
+§4 has the current plan: what was decided, the fitted values and the test results. §1-3 are the earlier notes of 2026-12-14 to 16, kept for the reasoning. Where they differ from §4, §4 applies.
 
-**Updated 2026-12-16, decided by the user:** the operator plans pickups with a constant that also sets the maximum ride time, and that constant (`const_PUDO_duration`) is calibrated ([findings.md](findings.md) §10; §2 below). The rest is still open.
-
-Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65; 1.959 against 2.375 with new seeds). Two things explain it (§5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
+Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65; 1.959 against 2.375 with new seeds). Two things explain it (findings §5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
 
 ## 1. Starting point: quick tests on trial 65 (2026-12-13/14)
 
@@ -40,7 +38,7 @@ What the tests show:
 
 **No-show bug** (found in T-a2, 2024-04-30): the coin cancelled a no-show rider while the vehicle was waiting for them in a locked boarding leg. FleetPy then stopped with `AssertionError: assign_vehicle_plan(): Trying to assign new VRLs instead of a locked VRL`. The fix makes `cancel_later_request_removal` skip no-show riders, as the diffusion model already does. It is needed only in the full model. **User decision: the fix goes with the full-model recalibration on `phase6-recalibration`, and is not merged into `deterministic-model`.**
 
-## 2. Recalibration plan (full model)
+## 2. Recalibration plan (full model), notes before the decision
 
 ### 2.1 Model changes (on `phase6-recalibration` only)
 - **Cancellation model:** the coin or the hazard model (§3). Decision 1.
@@ -88,7 +86,7 @@ Fixed: the off-peak delay at 0 s (both calibrations pushed it there); the declin
 3. **Extra stop time:** leave it out (suggested since 2026-12-16: the quick tests showed no clear benefit, and `const_PUDO_duration` is now free), or keep it as a sixth free parameter. It is the only one of the two that changes how long vehicles actually stop.
 4. **The deterministic model:** recalibrate it with the same updates, or keep trial 40 / 32 / 37. Suggested: keep them. It already has the coin and an off-peak delay of 0, its peak delay landed inside the range, and its stop time is already free. With the hazard model the question opens again: should the deterministic model get the hazard model too?
 
-## 3. The hazard model
+## 3. The hazard model, notes before it was built
 
 ### 3.1 Why
 Findings §6 compares real riders with both cancellation models:
@@ -159,3 +157,89 @@ Decision point after these tests: the coin or the hazard model for the recalibra
 ### 3.7 What it cannot do
 - It cannot show that riders respond to changes in their expected wait, as opposed to the wait itself. The data has no record of the expected wait over time. With b = 0, the response to a change comes only through exposure: a rider whose expected wait grows stays at risk for longer.
 - Its waiting part depends on the operator's expected pickup time. The operator plans each pickup with a constant (§2.1), not the actual stop time, so this estimate is noisy. The diffusion model has the same limitation.
+
+## 4. Current plan (2026-12-17)
+
+### 4.1 The model: variant `full_hazard`
+Two changes to `full`; everything else (random travel times, riders' own stop times, no-shows, the decline model) stays the same.
+1. **Cancellation:** the hazard model replaces the diffusion model. The full model has to stay stochastic, and riders have to react to changes in their expected wait (user, 2026-12-16), so the wait effect is on.
+2. **Planned stops:** the operator plans every pickup with the constant `const_PUDO_duration` and every drop-off at 30 s (its time in the demand file). The same constant sets the maximum ride time. Vehicles still stop for the demand file's time.
+
+How the hazard model works in the code:
+- When a rider accepts an offer, they become an early canceller with probability `hazard_p_early`. Early cancellers cancel after an exponential delay.
+- Everyone else cancels at the rate `hazard_rate_per_min` × exp(`hazard_slope_per_min` × (W − 15 min)). W is the rider's current expected wait, updated every `ETA_update_interval` (20 s). The chance is drawn in every time step for the time since the last check, so it does not depend on the step length.
+- Riders in a vehicle and no-shows cannot cancel, so the coin's no-show fix (§1) is not needed.
+
+### 4.2 Hazard values: estimated from data, not calibrated
+
+| Config row | Value | Source | Confidence |
+|---|---|---|---|
+| `hazard_p_early` | 3.33 % | `hazard_fit.py`, 48 calibration dates | good (±0.19 points; other dates 2.6 %) |
+| `hazard_early_mean_s` | 54.6 s | same fit | good |
+| `hazard_rate_per_min` | 0.289 % per minute at a 15 min wait | 0.383 % in the fit with a constant rate, lowered so that the cancelled share stays the same with the wait effect on | good (other dates are about 15 % lower) |
+| `hazard_slope_per_min` | 0.04 | indirect estimate (about 2-4 %), then simulation tests | **weakest** |
+
+Why the slope is not taken from the fit directly: the fit gives 0.011 ± 0.006 per minute, but its wait is a stand-in (the median wait of riders who requested at about the same time), which pulls the slope towards 0. The indirect estimate draws cancellations with a given slope on the riders' own waits and compares the odds ratio with the real one. At the top of the range (4 %) the simulations come closest to the real wait response without the clear loss in score seen at 8 % (§4.3). The data cannot show that riders react to a *change* in their expected wait, only that longer waits go with more cancellations.
+
+Why they are not calibrated: one KPI out of 10 measures the cancelled percentage, and none measures the timing or the wait response, so many value combinations would score the same. More cancellations also reduce the load on the fleet, so free values could hide a wrong wait cap. If one value were to be calibrated, it should be the overall rate (0.20-0.40 % per minute), as a sixth free parameter.
+
+### 4.3 Tests before the decision (trial 65's settings, 15 validation dates × 5 new seeds)
+
+| Run | Wait cap | Planned pickup | Wait effect | Seed block 1 | Seed block 2 | All 10 seeds together | Odds ratio per +5 min |
+|---|---|---|---|---|---|---|---|
+| real | | | | | | | 1.29 (1.18-1.40) |
+| full 65 (diffusion) | 2395 s | own time ± 65.6 % | - | 2.375 | not run | | 2.27 |
+| det 40 (coin) | 2050 s | 77 s, also the real stop time | - | 1.959 | not run | | 0.90 |
+| T-h1 | 2395 s | own time ± 65.6 % | none | 1.979 | 2.161 | 2.066 | 1.14 |
+| T-h1 | 2395 s | own time ± 65.6 % | 4 % | 2.106 | 2.068 | 2.109 | 1.20-1.23 |
+| T-h3 | 2060 s | 85 s | none | 2.009 | 2.126 | 2.065 | 1.12 |
+| T-h3 | 2060 s | 85 s | 4 % | 2.317 | 2.087 | 2.183 | 1.11-1.16 |
+| T-h3 | 2060 s | 85 s | 8 % | 2.476 | not run | | 1.27 |
+
+Scores: lower is better.
+- **The hazard model repairs the cancelled percentage.** Without the wait effect it is 0.3-0.4 points too low (full 65: 2.0), and almost exactly right in T-h1 with the 4 % effect. The timing is close to the real one.
+- **The 4 % wait effect costs little or nothing:** +0.04 ± 0.06 on T-h1, +0.12 ± 0.05 on T-h3, where all of the loss comes from seed block 1.
+- **The wait cap has to be found again.** Waits over 2100 s are about 5 % in T-h1 and 0.6 % in T-h3, against 2.3 % in the real data.
+- **Large changes of the expected wait are rare.** About 4 % of riders see theirs rise by 2 minutes or more after booking, so the reaction to changes seldom decides an outcome.
+
+### 4.4 Free parameters
+
+| Parameter | Bounds |
+|---|---|
+| `op_max_wait_time` | 1700-2700 s |
+| `op_detour_time_factor` | 15-70 |
+| `const_PUDO_duration` | 30-120 s |
+| `rider_decline_base` | 0.05-0.20 |
+| `op_dispatch_delay` (peak) | 30-200 s |
+
+Fixed: the off-peak delay at 0 s, and the decline slope, the CVs and the no-show wait as in Phase 6. `extra_boarding_time` is left out. The notes on reading the calibrated constant in §2.2 still apply.
+
+### 4.5 Seeds
+Each date gets its own five seeds (`--seed-block`, `fleetpy_seeds.py`), because with the seeds 42-46 on every date one lucky seed moves all dates together (findings §8). The calibration uses block 1 on the 48 calibration dates. The scores are therefore not directly comparable with the earlier calibrations. The default is still block 0 (42-46 on every date), so old runs can be repeated.
+
+### 4.6 Launch, validation and checks
+1. **Calibration (HPC):** `--model full_hazard --seed-block 1`, a new study folder, the same 48 dates × 5 seeds, 10 KPIs, 25 Sobol + 40 BO trials. At Phase 6's speed (about 6,800 s per trial) that is about 5 days. Still to do: the job file.
+2. **Validation:** the top 3 trials on the 15 validation dates against full 65 / 43 / 47 and det 40 / 32 / 37 with the same new seeds and the agreed decision rule. Full 43 and 47 and det 32 and 37 have no runs with new seeds yet. The deterministic model is not recalibrated; it stays the benchmark.
+3. **Realism:** cancel timing (`cancel_timing.py`), wait response (`cancel_vs_wait.py`) and the share of waits over 2100 s.
+4. **Best trial again with** the wait effect at 2 % (`--set hazard_slope_per_min=0.02`, with the rate raised to 0.341 % per minute to keep the cancelled share), and with the planned pickup at 52 s.
+5. If the cancelled percentage is clearly off, rescale only `hazard_rate_per_min` and repeat the validation.
+
+Not in the model: the jump in cancellations in the last half hour before closing ([real_cancellations.md](../../real_cancellations.md)). It is worth about 0.3 points of the cancellation KPI, whose tolerance is 2 points.
+
+## 5. Checks of the new code
+Run 2026-12-17 in copies of the repo; the repo's input files are unchanged (md5).
+
+| Check | Result |
+|---|---|
+| Full trial 65, 2024-01-30 and 2024-04-30 × 5 seeds, seeds 42-46 and seed block 1 | same KPIs and seed-42 rider records as the earlier runs |
+| Deterministic trial 40, same dates, seeds 42-46 | same |
+| `full_hazard` with T-h3's settings (cap 2060 s, constant 85 s, 4 %), same dates, seed block 1 | same as the T-h3 test run, rider records included |
+| Planned stops, `full_hazard`, 2024-01-30, constant 63.27 s | all 2,250 plans (5 seeds): pickup 63.27 s, drop-off 30 s |
+| Real stops in that run (seed 42) | 294 of 295 single pickups last the demand file's time; the other is a no-show, removed after the waiting time |
+| Small calibration (3 dates, 2 Sobol + 1 BO trial), stopped during trial 2 and restarted | restarts trial 2 with the same parameters, then switches to BO and finishes |
+| Restarting it with another `--model` or `--seed-block` | refused |
+| `fleetpy_seeds.py` | all seeds of the 63 dates in blocks 1-3 differ; block 0 restores the scenario file exactly |
+| `calibration_params.py`, `full` and `deterministic` | same config rows as before, plus the new switch at 0 |
+| `hazard_fit.py` | reproduces 3.33 %, 54.6 s and 0.383 % per minute |
+
+The regression runs cover two dates, not all 15.
