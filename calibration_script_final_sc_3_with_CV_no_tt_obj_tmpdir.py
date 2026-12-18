@@ -22,7 +22,7 @@ from ax.generation_strategy.generation_strategy import GenerationStrategy, Gener
 from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
-from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective
+from calibration_kpis import EXTRA_KPI_COLS, KPI_SCALES, sim_extra_kpis, sim_wait_kpis, sim_cancelled_pct, odt_bin_key   # Phase 4 (WI-3) objective; D19 waits
 from calibration_params import write_parameters, MODELS, MODEL_SETTINGS   # Phase 5: parameter set -> FleetPy inputs
 from fleetpy_seeds import write_scenario_seeds   # seeds per date (--seed-block)
 # from ax.storage.json_store.save import save_experiment
@@ -440,17 +440,9 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, fil
         hourly["pax_per_vehicle"] = hourly["total_passengers"] / hourly["total_vehicles"]
         pax_per_veh_rev_hr = hourly["pax_per_vehicle"].mean()
 
-        # peak wait times fall back to 900 when FleetPy reports no value for that peak
-        peak_wait_times = []
-        for peak in ("morning", "evening"):
-            raw_wait_time = df.loc[f"waiting time for {peak}"]["MoD_0"]
-            if pd.isna(raw_wait_time):
-                logger.info(f"{Fore.YELLOW}waiting time for {peak} is NaN for {str(file_name)} rs_{rs} "
-                            f"-- using fallback value 900{Style.RESET_ALL}")
-                peak_wait_times.append(900)
-            else:
-                peak_wait_times.append(float(raw_wait_time))
-        morning_peak_wait_time, evening_peak_wait_time = peak_wait_times
+        # D19: mean waits measured like the real ones (end of the rider's own boarding stop, cut to the minute;
+        # half-open windows), not FleetPy's standard_eval values; 900 for a period without riders
+        morning_peak_wait_time, evening_peak_wait_time, off_peak_wait_time = sim_wait_kpis(df_user_stats, df_op_stats)
 
         kpi_vec = np.array([
             100 - float(df.loc["% created offers"]["MoD_0"]),       # op_rejection_rate
@@ -459,7 +451,7 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, fil
             morning_peak_wait_time,
             evening_peak_wait_time,
             # float((morning_peak_wait_time + evening_peak_wait_time)/2),        # wait time peak
-            float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
+            off_peak_wait_time,                                         # wait time off-peak
             sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (any cancellation model)
             *sim_extra_kpis(df_user_stats, df_op_stats),   # Phase 4: wait_p90_peak, peak_rejected_pct, pooled_pct
         ], dtype=float)
@@ -503,7 +495,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
         df["travel_time"] = df["dropoff_time"] - df["pickup_time"]
         df = df.dropna(subset=["travel_time", "odt_bin"])
         for _, row in df.iterrows():
-            odt_bin = row["odt_bin"]
+            odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
             tt = row["travel_time"]
             pooled_tt_ODT_bin_dict[odt_bin]["sim"].append(tt)
 
@@ -516,7 +508,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
             df = pd.read_csv(file)
             df = df.dropna(subset=["actual_travel_time", "odt_bin"])
             for _, row in df.iterrows():
-                odt_bin = row["odt_bin"]
+                odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
                 tt = row["actual_travel_time"]
                 pooled_tt_ODT_bin_dict[odt_bin]["real"].append(tt)
 
@@ -612,6 +604,10 @@ def compute_energy_score_file(Z_samples, z_obs):
 #     return float(term1)
 
 
+KPI_ROWS = []   # D19: each date's and seed's raw KPI vector of the trial being evaluated (see evaluate_objectives)
+kpis_by_trial_path = cali_output_folder_path / "kpis_by_trial.csv"
+
+
 def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
     logger.info(f"Running program for {day}")
     day_Energy_Score_list = []
@@ -649,6 +645,8 @@ def run_program_day(day, pooled_tt_mean_dict, real_tt_mean_dict):
         run_fleetpy_replications(file_name, day, active_fleetsize_path)
         file_Z_samples_raw, pooled_tt_mean_dict = read_FleetPy_replications_outputs_and_build_kpi_vec(pooled_tt_mean_dict, file_name)
         file_Z_samples_raw = np.vstack(file_Z_samples_raw)       # From the simulated replications
+        for rs, kpis in zip(RANDOM_SEEDS_FOR_FLEETPY, file_Z_samples_raw):   # D19: kept per trial (kpis_by_trial.csv)
+            KPI_ROWS.append({"date": file_name_without_ext, "seed": rs, **dict(zip(KPI_COLS, kpis))})
         file_z_real_raw = day_real_dict[date]
         # Standardize both simulated and observed KPI vectors
         file_Z_samples_standardized = zscore_standardize(file_Z_samples_raw, mu, sigma)
@@ -845,7 +843,11 @@ def evaluate_objectives(x_sorted, iteration_type):
     logger.info(f"{Fore.RED}send_instruction is being called for input {input_data}{Style.RESET_ALL}")
     logger.info(f"{iteration_type}: evaluating input {x_sorted}")
 
+    KPI_ROWS.clear()
     weekly_ES, pooled_tt_ES, ODT_err = send_instruction(input_data)
+    # D19: keep the per-date, per-seed KPI vectors, so a later change of objective can be re-scored without reruns
+    pd.DataFrame([{"iteration_type": iteration_type, **r} for r in KPI_ROWS]).to_csv(
+        kpis_by_trial_path, mode="a", header=not kpis_by_trial_path.exists(), index=False)
 
     duration = time.time() - start_time
     file_exists = os.path.isfile(timing_log_path)

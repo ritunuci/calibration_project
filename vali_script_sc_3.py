@@ -43,7 +43,7 @@ from ax.generation_strategy.generation_strategy import GenerationStrategy, Gener
 from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
-from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis, sim_cancelled_pct   # Phase 4 (WI-3) objective KPIs
+from calibration_kpis import EXTRA_KPI_COLS, sim_extra_kpis, sim_wait_kpis, sim_cancelled_pct, odt_bin_key, stop_times, sim_recorded_pickup   # Phase 4 (WI-3) objective KPIs; D19 waits
 from calibration_params import write_parameters, MODELS, MODEL_SETTINGS, HAZARD_PARAM_NAMES   # parameter set -> FleetPy inputs
 from fleetpy_seeds import SEED_LABELS, fleetpy_seed, write_scenario_seeds   # seeds per date (--seed-block)
 # from ax.storage.json_store.save import save_experiment
@@ -119,6 +119,8 @@ os.makedirs(cali_output_folder_path, exist_ok=True)
 
 ODT_bins_std_folder_path = cali_output_folder_path / "files_for_ODT_bins_std_cal"
 os.makedirs(ODT_bins_std_folder_path, exist_ok=True)
+riders_by_seed_folder_path = cali_output_folder_path / "riders_by_seed"   # every seed's rider records (bin test)
+os.makedirs(riders_by_seed_folder_path, exist_ok=True)
 
 # ax_checkpoint_path = cali_output_folder_path / "ax_experiment_checkpoint.json"
 ax_client_checkpoint_path = cali_output_folder_path / "ax_client_checkpoint.json"
@@ -211,12 +213,20 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_m
     for rs in RANDOM_SEEDS_FOR_FLEETPY:
         df = pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "standard_eval.csv", index_col=0, header=0)
         df_user_stats = pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "1_user-stats.csv")
+        df_op_stats = pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "2-0_op-stats.csv")
         # Save one seed with a unique suffix so calculate_ODT_std_error pools all trips.
         if rs == 42:
             df_user_stats.to_csv(
                 ODT_bins_std_folder_path / f"{Path(file_name).stem}_rs_{rs}.csv",
                 index=False,
             )
+        # Every seed's rider records, with the rider's own stop times, for the bin test (docs/analysis/det_vs_full/bin_test.py)
+        b_end, a_start, _ = stop_times(df_op_stats)
+        riders = df_user_stats.copy()
+        riders["boarding_stop_end"] = riders["request_id"].astype(int).map(b_end)
+        riders["alighting_stop_start"] = riders["request_id"].astype(int).map(a_start)
+        riders["recorded_pickup"] = sim_recorded_pickup(df_user_stats, b_end)
+        riders.to_csv(riders_by_seed_folder_path / f"{Path(file_name).stem}_rs_{rs}.csv", index=False)
         df_user_stats["travel_time"] = df_user_stats["dropoff_time"] - df_user_stats["pickup_time"]
 
         pooled_tt_mean_dict[rs]["sim"].append((len(df_user_stats["travel_time"]), df_user_stats["travel_time"].sum()))
@@ -234,17 +244,9 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_m
         hourly["pax_per_vehicle"] = hourly["total_passengers"] / hourly["total_vehicles"]
         pax_per_veh_rev_hr = hourly["pax_per_vehicle"].mean()
 
-        # peak wait times fall back to 800 when FleetPy reports no value for that peak
-        peak_wait_times = []
-        for peak in ("morning", "evening"):
-            raw_wait_time = df.loc[f"waiting time for {peak}"]["MoD_0"]
-            if pd.isna(raw_wait_time):
-                logger.info(f"{Fore.YELLOW}waiting time for {peak} is NaN for {str(file_name)} rs_{rs} "
-                            f"-- using fallback value 900{Style.RESET_ALL}")
-                peak_wait_times.append(900)
-            else:
-                peak_wait_times.append(float(raw_wait_time))
-        morning_peak_wait_time, evening_peak_wait_time = peak_wait_times
+        # D19: mean waits measured like the real ones (end of the rider's own boarding stop, cut to the minute;
+        # half-open windows), not FleetPy's standard_eval values; 900 for a period without riders
+        morning_peak_wait_time, evening_peak_wait_time, off_peak_wait_time = sim_wait_kpis(df_user_stats, df_op_stats)
 
         df_user_stats["travel_time_sim"] = df_user_stats["dropoff_time"] - df_user_stats["pickup_time"]
 
@@ -254,10 +256,10 @@ def read_FleetPy_replications_outputs_and_build_kpi_vec(day_kpi_vec, pooled_tt_m
             pax_per_veh_rev_hr,
             morning_peak_wait_time,
             evening_peak_wait_time,
-            float(df.loc["waiting time for off-peak"]["MoD_0"]) if not pd.isna(df.loc["waiting time for off-peak"]["MoD_0"]) else 900,        # wait time off-peak
+            off_peak_wait_time,                                         # wait time off-peak
             sim_cancelled_pct(df_user_stats, num_offers_created),        # % of offers cancelled (any cancellation model)
             np.mean(df_user_stats["travel_time_sim"]),
-            *sim_extra_kpis(df_user_stats, pd.read_csv(fleetpy_replication_output_path / f"example_depot_time_pool_irsonly_rs_{rs}" / "2-0_op-stats.csv")),
+            *sim_extra_kpis(df_user_stats, df_op_stats),
         ])
         SEED_ROWS.append({"date": file_name_without_ext, "seed": rs, **dict(zip(KPI_COLS[1:], seed_kpis[-1])),
                           "fleetpy_seed": fleetpy_seed(file_name_without_ext, rs, ARGS.seed_block)})
@@ -281,7 +283,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
         df["travel_time"] = df["dropoff_time"] - df["pickup_time"]
         df = df.dropna(subset=["travel_time", "odt_bin"])
         for _, row in df.iterrows():
-            odt_bin = row["odt_bin"]
+            odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
             tt = row["travel_time"]
             pooled_tt_ODT_bin_dict[odt_bin]["sim"].append(tt)
 
@@ -294,7 +296,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
             df = pd.read_csv(file)
             df = df.dropna(subset=["actual_travel_time", "odt_bin"])
             for _, row in df.iterrows():
-                odt_bin = row["odt_bin"]
+                odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
                 tt = row["actual_travel_time"]
                 pooled_tt_ODT_bin_dict[odt_bin]["real"].append(tt)
 
@@ -403,8 +405,8 @@ def update_csv_with_train_x(params):
 
 
 def collect_output():
-    # Remove all files in ODT_bins_std_folder_path
-    for f in glob.glob(str(ODT_bins_std_folder_path / "*")):
+    # Remove all files in ODT_bins_std_folder_path and riders_by_seed_folder_path
+    for f in glob.glob(str(ODT_bins_std_folder_path / "*")) + glob.glob(str(riders_by_seed_folder_path / "*")):
         try:
             os.remove(f)
         except Exception as e:

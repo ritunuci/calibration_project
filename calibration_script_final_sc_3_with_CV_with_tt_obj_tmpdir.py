@@ -21,6 +21,7 @@ from ax.generation_strategy.generation_strategy import GenerationStrategy, Gener
 from ax.adapter.registry import Generators
 
 from fleet_availability import write_active_fleet_file
+from calibration_kpis import odt_bin_key   # one label per origin-destination-time bin
 # from ax.storage.json_store.save import save_experiment
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -345,7 +346,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
         df["travel_time"] = df["dropoff_time"] - df["pickup_time"]
         df = df.dropna(subset=["travel_time", "odt_bin"])
         for _, row in df.iterrows():
-            odt_bin = row["odt_bin"]
+            odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
             tt = row["travel_time"]
             pooled_tt_ODT_bin_dict[odt_bin]["sim"].append(tt)
 
@@ -358,7 +359,7 @@ def calculate_ODT_std_error(ODT_bins_std_folder_path):
             df = pd.read_csv(file)
             df = df.dropna(subset=["actual_travel_time", "odt_bin"])
             for _, row in df.iterrows():
-                odt_bin = row["odt_bin"]
+                odt_bin = odt_bin_key(row["odt_bin"])   # 72 bins (calibration_kpis.odt_bin_key)
                 tt = row["actual_travel_time"]
                 pooled_tt_ODT_bin_dict[odt_bin]["real"].append(tt)
 

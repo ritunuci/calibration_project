@@ -20,6 +20,8 @@
 # always use the same folder; change them only here. A resubmit with the same STUDY_NAME resumes the study; the script
 # stops if a study folder was started with another model or seed block. Before submitting, the source project's
 # demand folder example_network must hold the 48 calibration dates (16 per weekday); the job checks this.
+# 2026-12-18: restarted under a new study name with the wait KPIs measured like the real ones (D19 in docs/plan.md:
+# end of the rider's own boarding stop, cut to the minute). The Dec 17th study used the old rule; do not resume it.
 
 set -Eeuo pipefail
 
@@ -28,7 +30,7 @@ set -Eeuo pipefail
 SOURCE_DIR=/dfs6b/pub/rituns/claude/FleetPy_hazard_sc_3
 MODEL=full_hazard
 SEED_BLOCK=1
-STUDY_NAME=calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude
+STUDY_NAME=calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude
 PYTHON_SCRIPT=calibration_script_final_sc_3_with_CV_no_tt_obj_tmpdir.py
 
 : "${TMPDIR:?SLURM did not provide TMPDIR}"

@@ -2,6 +2,8 @@
 
 **Status, 2026-12-17: the full model is being recalibrated with the hazard model** (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`. The model code is built and checked (§5). The HPC job file is `calibration_HPC_sc_3_full_hazard_tmpdir.sub` (§4.6); the job is not launched yet.
 
+**2026-12-18: restart with D19** (user decision). The simulated wait KPIs now end at the end of the rider's own boarding stop, cut to the minute, as the real pickup stamps do (D19 in `docs/plan.md`). The study launched from `236c9e3` (`calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude`) used the old rule and is replaced by `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude`. The deterministic model is recalibrated with D19 as well, so that the two stay comparable: `calibration_HPC_sc_3_deterministic_D19_tmpdir.sub`, study `calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude` (same free parameters and bounds as the Dec 8th deterministic study, but seed block 1 as in the full_hazard study). Both jobs run from the same clone.
+
 §4 has the current plan: what was decided, the fitted values and the test results. §1-3 are the earlier notes of 2026-12-14 to 16, kept for the reasoning. Where they differ from §4, §4 applies.
 
 Background: [findings.md](findings.md). The deterministic model scores better on validation (1.911 against 2.287 for full trial 65; 1.959 against 2.375 with new seeds). Two things explain it (findings §5): the full model's cancellation part, and two settings the full model could not use in the same way (the stop time per pickup, and the peak dispatch delay).
