@@ -1,6 +1,6 @@
 # Bin test: full against deterministic model, within origin-destination-period bins
 
-**Status, 2026-12-18:** design fixed (user decisions of 2026-12-18), script `bin_test.py` written, first runs on det 40 and full 65 (new seeds) under way. Results: §6.
+**Status, 2026-12-18:** design fixed (user decisions of 2026-12-18), script `bin_test.py` written and run on the debug pair det 40 / full 65 (§6.1: no difference beyond 2 SE; both models miss in the same bins). The verdict waits for the best trials of the two D19 recalibrations.
 
 The 10-KPI score compares whole days. This test asks whether the full model reproduces the KPIs **within groups of trips**, split by where they start, where they end and whether they are requested at peak, better than the deterministic model does. Ride time is included.
 
@@ -68,7 +68,35 @@ Usage: `python docs/analysis/det_vs_full/bin_test.py full:full65=<run folder> de
 
 ## 6. Results
 
-(to come)
+### 6.1 Debug pair: det 40 and full 65 (2026-12-18)
+
+**Caveat:** these are the old trials, calibrated under the old wait rule (before D19). This run checks the script and shows where the models miss; it is not the verdict. The verdict comes from the best trials of the two D19 recalibrations (HPC jobs launched 2026-12-18, studies `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude` and `calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude`).
+
+Runs: the 15 validation dates × 5 new seeds (seed block 1), with the D19 code. Checks: every KPI except the four waits is identical to the earlier runs with the same seeds (`ns_b1_det40`, `ns_b1_full65`); the waits rose by 46–49 s on average for det 40 and 17–25 s for full 65, the rider's own stop (77.5 s; about 48 s) minus about 30 s from the minute cut. The simulation has 6,898 requests per seed against 6,899 real (on 2024-02-29 the raw file has one row more than the demand file).
+
+**Error per KPI** (trip-weighted, noise-corrected), in the KPI's unit and in tolerance units:
+
+| KPI | Full 65 | Det 40 | Tolerance |
+|---|---|---|---|
+| Rejected % | 2.0 (0.98) | 1.5 (0.76) | 2 |
+| Declined % | 6.0 (2.01) | 6.2 (2.05) | 3 |
+| Cancelled % | 2.2 (1.10) | 1.8 (0.89) | 2 |
+| Mean wait | 104 s (1.16) | 129 s (1.43) | 90 s |
+| Mean ride | 32 s (0.53) | 36 s (0.60) | 60 s |
+| Ride SD | 19 s (0.31) | 23 s (0.39) | 60 s |
+
+**Composite:** full 65 1.320, det 40 1.357; full − det = −0.04 ± 0.20 (−0.2 SE). Without cancelled %: 1.343 against 1.468, −0.13 ± 0.18 (−0.7 SE). **No difference beyond 2 SE** on this pair.
+
+**Where the models miss.** Both models miss in the same bins, so the misfit lies in what they share, not in the stochastic parts:
+
+- **Waits by origin.** Trips from the west wait too long, trips from the east too short, in both models. The full model is closer for the west, which carries most trips (sim − real, west → west: +59 s full, +159 s det at peak, +81 and +121 s off-peak; west → middle peak +29 and +149 s). From the east both models are 170–430 s short (east → west peak −276 and −240 s, east → east off-peak −391 and −347 s). This points to where the vehicles are placed and sent, not to randomness.
+- **Declined by origin and destination.** Real riders decline far more often from the east and towards destination zone 1 (east) than elsewhere (35–40 % against about 20 %). Both models decline at about the same rate everywhere (the decline model has only a base and a slope on the offered wait), so they are 10–20 points short in those bins and 5 points over on west → west. This makes declined % the largest error of both models (about 2 tolerance units).
+- **Rides from the east.** Both models are within tolerance overall but 100–170 s short on trips from the east to the east or the middle (east → east 2→1 −114 and −119 s at peak, −170 and −176 s off-peak), with too little spread there. The full model is slightly closer elsewhere (west → middle peak +15 against +37 s).
+- **Rejected and cancelled.** The deterministic model is somewhat closer (rejected 1.5 against 2.0 points; cancelled 1.8 against 2.2). The full model under-cancels in most off-peak bins (−2.5 to −7.6 points; this is the old diffusion model of trial 65, replaced by the hazard model in the recalibration).
+
+The remaining four old trials (det 32 and 37, full 43 and 47) were not run: they were tuned under the old wait rule as well, so the main test waits for the recalibrated trials.
+
+Per-bin table (gaps and SEs, every KPI): written by `bin_test.py --out`; for this run in the session scratchpad (`bin_test_out/bin_test_3x3.csv`), not kept in the repo.
 
 ## Appendix: the merged 6×6 alternative (kept for later)
 
