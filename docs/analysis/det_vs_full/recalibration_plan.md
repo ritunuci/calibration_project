@@ -1,6 +1,6 @@
 # Recalibrating the full model, and a hazard model for cancellations
 
-**Status, 2026-12-17: the full model is being recalibrated with the hazard model** (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`. The model code is built and checked (§5). The HPC job is not prepared or launched yet.
+**Status, 2026-12-17: the full model is being recalibrated with the hazard model** (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`. The model code is built and checked (§5). The HPC job file is `calibration_HPC_sc_3_full_hazard_tmpdir.sub` (§4.6); the job is not launched yet.
 
 §4 has the current plan: what was decided, the fitted values and the test results. §1-3 are the earlier notes of 2026-12-14 to 16, kept for the reasoning. Where they differ from §4, §4 applies.
 
@@ -218,7 +218,7 @@ Fixed: the off-peak delay at 0 s, and the decline slope, the CVs and the no-show
 Each date gets its own five seeds (`--seed-block`, `fleetpy_seeds.py`), because with the seeds 42-46 on every date one lucky seed moves all dates together (findings §8). The calibration uses block 1 on the 48 calibration dates. The scores are therefore not directly comparable with the earlier calibrations. The default is still block 0 (42-46 on every date), so old runs can be repeated.
 
 ### 4.6 Launch, validation and checks
-1. **Calibration (HPC):** `--model full_hazard --seed-block 1`, a new study folder, the same 48 dates × 5 seeds, 10 KPIs, 25 Sobol + 40 BO trials. At Phase 6's speed (about 6,800 s per trial) that is about 5 days. Still to do: the job file.
+1. **Calibration (HPC):** `--model full_hazard --seed-block 1`, a new study folder, the same 48 dates × 5 seeds, 10 KPIs, 25 Sobol + 40 BO trials. At Phase 6's speed (about 6,800 s per trial) that is about 5 days. Job file `calibration_HPC_sc_3_full_hazard_tmpdir.sub`: study `calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude` in a separate clone (`/dfs6b/pub/rituns/claude/FleetPy_hazard_sc_3`, demand folders swapped so `example_network` holds the 48 calibration dates; the job checks this), job name `sc_3_haz`, logs `slurm-sc3-haz-<job id>.out/.err`, 12-day limit.
 2. **Validation:** the top 3 trials on the 15 validation dates against full 65 / 43 / 47 and det 40 / 32 / 37 with the same new seeds and the agreed decision rule. Full 43 and 47 and det 32 and 37 have no runs with new seeds yet. The deterministic model is not recalibrated; it stays the benchmark.
 3. **Realism:** cancel timing (`cancel_timing.py`), wait response (`cancel_vs_wait.py`) and the share of waits over 2100 s.
 4. **Best trial again with** the wait effect at 2 % (`--set hazard_slope_per_min=0.02`, with the rate raised to 0.341 % per minute to keep the cancelled share), and with the planned pickup at 52 s.
