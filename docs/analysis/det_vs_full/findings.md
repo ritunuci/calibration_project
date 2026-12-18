@@ -118,7 +118,7 @@ What the riders and vehicles do (seed 42, mean over the 15 dates, `mechanisms.py
    - In the full model the stop times come from the data and the constant is fixed at 30 s, so nothing can absorb the capacity the model overstates. That fits the long-standing excess in rides per veh-rev-h (D17) and the hard days being too mild (D14).
    - So the calibrated 64–77 s most likely stands in for those missing capacity losses rather than being a truer stop time.
 
-A further factor: the full model's peak delay was held at its 60 s lower bound (to-do item 1), while the deterministic model found 86–102 s. §7 tests it: its effect on the score is about as large as the stop time's.
+A further factor: the full model's peak delay was held at its 60 s lower bound (to-do item 1), while the deterministic model found 86–102 s. §7 tests it. On seeds 42–46 its effect on the score looked about as large as the stop time's. On the new seeds (§4 and §7 addenda) it is small: +0.06 ± 0.09, against +0.35 ± 0.18 for the stop time.
 
 ## 4. Test B: deterministic trial 40 with 30 s pickups (2026-12-12)
 
@@ -144,24 +144,52 @@ Paired by date: 30 s minus 77 s +0.22 ± 0.08 (2.9 SE, worse on 11 of 15 dates).
 **Findings.**
 - **With short stops the deterministic model loses its capacity advantage and moves past the full model.** It serves more riders, rides faster than the direct-time ratio of the full model (1.15 against 1.18), carries more passengers per vehicle-hour (+0.28), rejects too few (−0.8 points), waits shorter at all times of day and pools more. The overshoot is expected: 30 s stops are shorter than the full model's real boarding times.
 - **Without the cancellation KPI, the 30 s deterministic model scores the same as the full model** (2.076 against 2.066). The non-cancellation part of the gap (0.22 for trial 40 against trial 65) comes from the calibrated stop time and ride-time constant. The random travel times, stop-time heterogeneity and no-shows make no measurable difference in either direction.
-- **With 10 KPIs, the 30 s model still scores better than trial 65 by 0.16 ± 0.20, which is its cancellation advantage.**
+- **With 10 KPIs, the 30 s model still scores better than trial 65 by 0.16 ± 0.20, which is its cancellation advantage.** (New seeds: 0.07 ± 0.18, see the addendum.)
+
+**Addendum (2026-12-18): new seeds.** Test B was rerun on the new seeds of §8 (`--seed-block 1`), from branch `hazard-recalibration` at `236c9e3`, in a copy of the repo. There were no FleetPy failures. Det 40 and full 65 are the new-seed runs of §8. Served riders and ride time ÷ direct time come from the first seed of each date.
+
+| | Det 40 (77 s) | Det 40 at 30 s | Full 65 |
+|---|---|---|---|
+| Validation score (10 KPIs) | 1.959 | 2.308 | 2.375 |
+| Without the cancellation KPI | 1.865 | 2.231 | 2.156 |
+| Served riders per date (first seed) | 307 | 307 | 308 |
+| Ride time ÷ direct time | 1.27 | 1.16 | 1.18 |
+| Rides per veh-rev-h bias | +0.19 | +0.31 | +0.21 |
+| Rejected % / peak rejected % bias | +0.34 / +1.32 | −0.71 / −0.53 | −0.23 / −0.88 |
+| AM / PM / off-peak wait bias, s | −8 / +44 / +6 | −49 / −16 / −22 | −21 / −46 / +2 |
+| p90 peak wait bias, s | +10 | −30 | −79 |
+| Pooled % bias | +2.16 | +3.51 | +1.35 |
+| Cancelled % bias | −0.91 | −0.91 | −1.96 |
+
+Paired by date:
+- **30 s minus 77 s:** +0.35 ± 0.18 (1.9 SE), worse on 10 of 15 dates. Without the cancellation KPI: +0.37 ± 0.19 (1.9 SE). By the rule this is no difference, but it leans towards worse. On seeds 42–46 it was worse (2.9 SE), with an SE that the shared seed luck understated (§8).
+- **Full 65 minus 30 s:** +0.07 ± 0.18 (0.4 SE), no difference. Without the cancellation KPI: −0.08 ± 0.18 (0.4 SE), with full 65 better on 9 of 15 dates. The two are equal.
+
+- **The main finding holds:** without the cancellation KPI, the 30 s deterministic model scores the same as full 65 (2.231 against 2.156). On the new seeds the deterministic model's lead on the 9 non-cancellation KPIs is 0.29 ± 0.19 (det 40 against full 65, §8). A 30 s stop time removes all of it.
+- **The biases move the same way as on seeds 42–46.** Waits are shorter at all times of day, rejections fall below real, there is more pooling, and the ride ratio drops to 1.16.
+- **With 10 KPIs, the 30 s model is now only 0.07 ± 0.18 ahead of full 65** (seeds 42–46: 0.16 ± 0.20). The cancellation KPI is still where it gains: about 0.14 between the two scores.
 
 ## 5. What this means
 
 - **The comparison tests the full model in its Phase 6 calibrated form**, including a cancellation component that lands in a degenerate corner. The deterministic model wins because of:
   - (a) that cancellation component;
-  - (b) two calibrated settings the full model could not use the same way: the stop time per pickup, a capacity lever the full model lacks, and the peak dispatch delay. The deterministic calibration set the delay to 86–102 s; the full model's stayed at its 60 s lower bound.
+  - (b) two calibrated settings the full model could not use the same way: the stop time per pickup, a capacity lever the full model lacks, and the peak dispatch delay. The deterministic calibration set the delay to 86–102 s; the full model's stayed at its 60 s lower bound. On the new seeds the delay turns out to matter little (§7 addendum).
 
   Its simpler travel-time, stop-time and no-show treatment is not what wins.
-- **With either setting reset (30 s stop time in test B, §4, or no peak delay, §7) and the cancellation KPI excluded, the two models are equal** (2.076 and 2.049 against 2.066). Each setting on its own carries the deterministic model's 0.2 advantage on the other 9 KPIs, so the two do not simply add up, and these tests cannot split the advantage between them. In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs. §8 tests this directly on full trial 65 and finds no difference either.
+- **Without the cancellation KPI, resetting the stop time makes the two models equal; resetting the peak delay does not.**
+  - On seeds 42–46 both resets gave equal scores: 30 s stop time (test B, §4) 2.076 and no peak delay (§7) 2.049, against 2.066 for full 65. That suggested each setting on its own carried the whole advantage.
+  - On the new seeds (§4 and §7 addenda), the 30 s stop time still gives an equal score (2.231 against 2.156). Without the delay, the deterministic model stays 0.24 ± 0.18 ahead (1.920 against 2.156), which is most of its 0.29 lead.
+  - So the lead on the 9 non-cancellation KPIs comes from the calibrated stop time. The peak delay is a small part of it, if any. The old-seed reading had SEs that the shared seed luck understated (§8).
+
+  In this setup the extra stochastic detail neither helps nor hurts the 10 calibration KPIs. §8 tests this directly on full trial 65 and finds no difference either.
 - **The two settings do different things:**
   - **The stop time changes capacity.** The deterministic model's better fit at the peaks (PM wait, p90 peak wait, peak rejections) comes from it and reflects missing capacity losses that it absorbs. It doesn't show that pickups really take 64–77 s.
-  - **The peak delay does not change capacity.** It shifts waits, mainly the AM peak wait, which is 113 s short without it. With the delay at 0 s the deterministic model still fits the PM wait and the peaks better than full trial 65.
+  - **The peak delay does not change capacity.** It shifts waits, mainly the AM peak wait. Without the delay the AM wait is 113 s short on seeds 42–46 and 62 s short on the new seeds. With the delay at 0 s the deterministic model still fits the PM wait and the peaks better than full trial 65.
 
 Points for a later run (not decided):
 - **Full-model rerun (to-do item 8):** the cancellation timing (item 4) and a capacity term (D17, D14) bear directly on this result. If the full model gets them, the deterministic model is recalibrated with the same updates, as agreed.
 - **Splitting the deterministic model's constant** into a stop time and a ride-time term (the original D7 option) would show how much of test B's effect comes from each role.
-- **Trial 40 with both settings reset together** (30 s stop time and no peak delay) would show whether the deterministic model then falls behind the full model on the 9 KPIs other than cancellations.
+- **Trial 40 with both settings reset together** (30 s stop time and no peak delay) would show whether the deterministic model then falls behind the full model on the 9 KPIs other than cancellations. On the new seeds the stop time alone already removes the lead (§4 addendum), so this run matters less.
 - **The deterministic calibration ran 40 of 65 trials.** Its search had levelled off, so more trials would probably not change the verdict, but the budget differs from the full model's.
 
 ## 6. Where could the full model do better? Ride times and cancellations (2026-12-13)
@@ -276,13 +304,44 @@ Paired by date:
 - **Full 65 minus 0 s:** +0.19 ± 0.23 (0.8 SE), no difference. Without the cancellation KPI: +0.02 ± 0.22, equal (2.049 against 2.066).
 
 **Findings.**
-- **In the deterministic model the peak delay mostly sets the AM peak wait.** Without the delay the AM wait is 113 s short of real. Its mean per-date squared error, measured as in §3, doubles (1.47 → 2.92). That is +1.45 of the +1.50 rise summed over the 10 KPIs, so it is nearly all of the score loss, and the run fails the 80 s peak-wait check.
+- **In the deterministic model the peak delay mostly sets the AM peak wait.** Without the delay the AM wait is 113 s short of real. Its mean per-date squared error, measured as in §3, doubles (1.47 → 2.92). That is +1.45 of the +1.50 rise summed over the 10 KPIs, so it is nearly all of the score loss, and the run fails the 80 s peak-wait check. On the new seeds the score loss is much smaller and is spread over several KPIs (addendum).
 - **Most other KPIs get slightly better.** The PM wait bias goes from +29 to −11 s, rejected % from +0.37 to +0.11 points and peak rejected % from +1.10 to +0.69. Pooling moves further from real (+1.6 → +2.8 points).
 - **The delay is not a capacity lever.** Served riders, ride time ÷ direct time and vehicle-hours with a pickup barely change. The delay shifts waits, the AM peak most, and does not change how much the fleet can carry.
-- **Without the delay and without the cancellation KPI, trial 40 scores the same as full trial 65**, as with 30 s per pickup in test B (2.049 and 2.076 against 2.066).
+- **Without the delay and without the cancellation KPI, trial 40 scores the same as full trial 65**, as with 30 s per pickup in test B (2.049 and 2.076 against 2.066). *This holds on seeds 42–46 only; it does not hold on the new seeds (addendum).*
   - Removing either calibrated setting on its own takes away the deterministic model's 0.2 advantage on the 9 non-cancellation KPIs.
   - So the two settings do not simply add up, and these tests cannot split the advantage between them.
   - §5 says the advantage comes from the calibrated stop time. This test adds the peak delay as a second, about equally large part.
+
+**Addendum (2026-12-18): new seeds.** The test was rerun on the new seeds of §8, with the same branch, commit and setup as the §4 addendum. There were no FleetPy failures. Served riders and mean wait come from the first seed of each date.
+
+| | Det 40 (86 s) | Det 40 at 0 s | Full 65 |
+|---|---|---|---|
+| Validation score (10 KPIs) | 1.959 | 2.015 | 2.375 |
+| Without the cancellation KPI | 1.865 | 1.920 | 2.156 |
+| Served riders per date (first seed) | 307 | 307 | 308 |
+| Mean wait, first seed | 929 s | 908 s | 912 s |
+| AM / PM / off-peak wait bias, s | −8 / +44 / +6 | **−62** / +4 / +7 | −21 / −46 / +2 |
+| p90 peak wait bias, s | +10 | +4 | −79 |
+| Rejected % / peak rejected % bias | +0.34 / +1.32 | +0.04 / +0.65 | −0.23 / −0.88 |
+| Declined % bias | +0.09 | −0.25 | +0.35 |
+| Rides per veh-rev-h bias | +0.19 | +0.22 | +0.21 |
+| Pooled % bias | +2.16 | +2.26 | +1.35 |
+| Cancelled % bias | −0.91 | −0.89 | −1.96 |
+| Peak-wait bias < 80 s | met | met | met |
+
+Paired by date:
+- **0 s minus 86 s:** +0.06 ± 0.09 (0.6 SE), worse on 10 of 15 dates. Without the cancellation KPI: +0.06 ± 0.10 (0.5 SE). No difference. On seeds 42–46 it was +0.19 ± 0.10.
+- **Full 65 minus 0 s:** +0.36 ± 0.19 (1.9 SE), with 0 s better on 10 of 15 dates. Without the cancellation KPI: +0.24 ± 0.18 (1.3 SE), 9 of 15. Both are no difference by the rule.
+
+- **Removing the delay costs much less than on seeds 42–46** (+0.06 against +0.19).
+  - It still shifts the waits the same way: AM −8 → −62 s, PM +44 → +4 s.
+  - On the new seeds, det 40's AM wait starts near real (−8 s, against −45 s on seeds 42–46). Without the delay it ends 62 s short, not 113 s, and the gain at the PM peak nearly offsets that.
+  - The squared-error sum, measured as in §3, rises from 8.60 to 9.61. The rise is spread over several KPIs, not concentrated in the AM wait. The largest parts are rides per veh-rev-h (+0.41), p90 peak wait (+0.18) and AM wait (+0.16).
+- **"Without the delay and without the cancellation KPI, trial 40 equals full 65" does not hold on the new seeds.**
+  - Without the delay, det 40 is still 0.24 ± 0.18 ahead of full 65 (1.920 against 2.156). By the rule that is no difference, but most of det 40's 0.29 lead (§8) remains.
+  - The stop time (test B, §4 addendum) removes that lead; the peak delay removes only a small part of it, if any.
+  - Two earlier statements came from seeds 42–46, whose SEs the shared seed luck understated (§8): that the delay is about as large a part as the stop time, and that the two settings do not add up. They are not supported.
+- **The delay is still not a capacity lever.** Served riders, ride time ÷ direct time (1.27 in both runs) and vehicle-hours with a pickup (104 against 103) barely change.
 
 ## 8. New seeds, and whether the calibration pushes the full model towards a deterministic one (2026-12-15)
 
