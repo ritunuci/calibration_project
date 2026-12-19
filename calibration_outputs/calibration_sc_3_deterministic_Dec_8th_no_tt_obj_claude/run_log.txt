@@ -1,0 +1,531 @@
+2026-12-09 03:50:29,017 [INFO] No AxClient checkpoint found. Creating a new Ax experiment.
+2026-12-09 03:50:29,019 [INFO] Generation Strategy: GenerationStrategy(name='Sobol+BoTorch', steps=[Sobol for 25 trials, BoTorch for subsequent trials])
+2026-12-09 03:50:29,019 [INFO] Completed trials already in Ax: 0. Starting from trial number 1.
+2026-12-09 03:50:29,052 [INFO] Sobol warm-start trial 1/65: {'op_max_wait_time': 2697.5133538246155, 'op_detour_time_factor': 20.740151554346085, 'const_PUDO_duration': 252.20429062843323, 'rider_decline_base': 0.11291482448577882, 'op_dispatch_delay': 133.96509408950806, 'op_dispatch_delay_offpeak': 6.748884916305542}
+2026-12-09 03:50:29,052 [INFO] f_total evaluating: (2697.5133538246155, 20.740151554346085, 252.20429062843323, 0.11291482448577882, 133.96509408950806, 6.748884916305542)
+2026-12-09 03:50:29,059 [INFO] [31msend_instruction is being called for input tensor([[2.6975e+03, 2.0740e+01, 2.5220e+02, 1.1291e-01, 1.3397e+02, 6.7489e+00]],
+       dtype=torch.float64)[0m
+2026-12-09 03:50:29,059 [INFO] training_itr_1: evaluating input [2697.5133538246155, 20.740151554346085, 252.20429062843323, 0.11291482448577882, 133.96509408950806, 6.748884916305542]
+2026-12-09 03:50:30,640 [INFO] Running program for tuesday
+2026-12-09 04:19:03,345 [INFO] Running program for wednesday
+2026-12-09 04:51:27,617 [INFO] Running program for thursday
+2026-12-09 05:22:19,246 [INFO] training_itr_1: weekly_ES=-12.199262, pooled_tt_ES=-49.769715, ODT_err=-113.876393, eval_time_sec=5510.19
+2026-12-09 05:22:19,249 [INFO] f_total result: -12.199262 (weekly_ES=-12.199262, pooled_tt_ES=-49.769715, ODT_err=-113.876393)
+2026-12-09 05:22:19,264 [INFO] Convergence | trial=1, stage=Sobol warm-start, objective=-12.199262, energy_score=12.199262, best_objective=-12.199262, best_energy_score=12.199262, improvement=inf, no_improve_count=0
+2026-12-09 05:22:19,286 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 05:25:41,336 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 05:25:41,358 [INFO] Sobol warm-start trial 2/65: {'op_max_wait_time': 2003.6189442500472, 'op_detour_time_factor': 51.582639566622674, 'const_PUDO_duration': 117.61788298375905, 'rider_decline_base': 0.15361303281970323, 'op_dispatch_delay': 127.05629540607333, 'op_dispatch_delay_offpeak': 73.61839100718498}
+2026-12-09 05:25:41,358 [INFO] f_total evaluating: (2003.6189442500472, 51.582639566622674, 117.61788298375905, 0.15361303281970323, 127.05629540607333, 73.61839100718498)
+2026-12-09 05:25:41,359 [INFO] [31msend_instruction is being called for input tensor([[2.0036e+03, 5.1583e+01, 1.1762e+02, 1.5361e-01, 1.2706e+02, 7.3618e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 05:25:41,359 [INFO] training_itr_2: evaluating input [2003.6189442500472, 51.582639566622674, 117.61788298375905, 0.15361303281970323, 127.05629540607333, 73.61839100718498]
+2026-12-09 05:25:42,975 [INFO] Running program for tuesday
+2026-12-09 05:57:53,709 [INFO] Running program for wednesday
+2026-12-09 06:30:05,847 [INFO] Running program for thursday
+2026-12-09 07:01:13,810 [INFO] training_itr_2: weekly_ES=-2.515394, pooled_tt_ES=-45.232571, ODT_err=-95.277123, eval_time_sec=5732.45
+2026-12-09 07:01:13,812 [INFO] f_total result: -2.515394 (weekly_ES=-2.515394, pooled_tt_ES=-45.232571, ODT_err=-95.277123)
+2026-12-09 07:01:13,823 [INFO] Convergence | trial=2, stage=Sobol warm-start, objective=-2.515394, energy_score=2.515394, best_objective=-2.515394, best_energy_score=2.515394, improvement=9.683868, no_improve_count=0
+2026-12-09 07:01:13,841 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 07:02:26,944 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 07:02:26,964 [INFO] Sobol warm-start trial 3/65: {'op_max_wait_time': 1814.299493841827, 'op_detour_time_factor': 33.64481322467327, 'const_PUDO_duration': 184.74698200821877, 'rider_decline_base': 0.08047880199737847, 'op_dispatch_delay': 91.11372843384743, 'op_dispatch_delay_offpeak': 111.72197140753269}
+2026-12-09 07:02:26,964 [INFO] f_total evaluating: (1814.299493841827, 33.64481322467327, 184.74698200821877, 0.08047880199737847, 91.11372843384743, 111.72197140753269)
+2026-12-09 07:02:26,965 [INFO] [31msend_instruction is being called for input tensor([[1.8143e+03, 3.3645e+01, 1.8475e+02, 8.0479e-02, 9.1114e+01, 1.1172e+02]],
+       dtype=torch.float64)[0m
+2026-12-09 07:02:26,965 [INFO] training_itr_3: evaluating input [1814.299493841827, 33.64481322467327, 184.74698200821877, 0.08047880199737847, 91.11372843384743, 111.72197140753269]
+2026-12-09 07:02:28,560 [INFO] Running program for tuesday
+2026-12-09 07:28:53,007 [INFO] Running program for wednesday
+2026-12-09 07:55:58,058 [INFO] Running program for thursday
+2026-12-09 08:23:04,684 [INFO] training_itr_3: weekly_ES=-6.004138, pooled_tt_ES=-64.218442, ODT_err=-95.000449, eval_time_sec=4837.72
+2026-12-09 08:23:04,686 [INFO] f_total result: -6.004138 (weekly_ES=-6.004138, pooled_tt_ES=-64.218442, ODT_err=-95.000449)
+2026-12-09 08:23:04,698 [INFO] Convergence | trial=3, stage=Sobol warm-start, objective=-6.004138, energy_score=6.004138, best_objective=-2.515394, best_energy_score=2.515394, improvement=-3.488744, no_improve_count=1
+2026-12-09 08:23:04,716 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 08:23:04,859 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 08:23:04,879 [INFO] Sobol warm-start trial 4/65: {'op_max_wait_time': 2386.13119982183, 'op_detour_time_factor': 64.46206010412425, 'const_PUDO_duration': 50.05771433003247, 'rider_decline_base': 0.1903657397720963, 'op_dispatch_delay': 167.86008663475513, 'op_dispatch_delay_offpeak': 58.71030919253826}
+2026-12-09 08:23:04,879 [INFO] f_total evaluating: (2386.13119982183, 64.46206010412425, 50.05771433003247, 0.1903657397720963, 167.86008663475513, 58.71030919253826)
+2026-12-09 08:23:04,880 [INFO] [31msend_instruction is being called for input tensor([[2.3861e+03, 6.4462e+01, 5.0058e+01, 1.9037e-01, 1.6786e+02, 5.8710e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 08:23:04,880 [INFO] training_itr_4: evaluating input [2386.13119982183, 64.46206010412425, 50.05771433003247, 0.1903657397720963, 167.86008663475513, 58.71030919253826]
+2026-12-09 08:23:06,461 [INFO] Running program for tuesday
+2026-12-09 08:51:38,198 [INFO] Running program for wednesday
+2026-12-09 09:19:47,467 [INFO] Running program for thursday
+2026-12-09 09:47:58,218 [INFO] training_itr_4: weekly_ES=-3.756201, pooled_tt_ES=-12.881062, ODT_err=-99.122043, eval_time_sec=5093.34
+2026-12-09 09:47:58,220 [INFO] f_total result: -3.756201 (weekly_ES=-3.756201, pooled_tt_ES=-12.881062, ODT_err=-99.122043)
+2026-12-09 09:47:58,232 [INFO] Convergence | trial=4, stage=Sobol warm-start, objective=-3.756201, energy_score=3.756201, best_objective=-2.515394, best_energy_score=2.515394, improvement=-1.240807, no_improve_count=2
+2026-12-09 09:47:58,251 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 09:51:54,911 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 09:51:54,932 [INFO] Sobol warm-start trial 5/65: {'op_max_wait_time': 2303.0952259898186, 'op_detour_time_factor': 42.44925598613918, 'const_PUDO_duration': 138.329172777012, 'rider_decline_base': 0.16562061677686873, 'op_dispatch_delay': 189.41651878878474, 'op_dispatch_delay_offpeak': 27.181171886622906}
+2026-12-09 09:51:54,932 [INFO] f_total evaluating: (2303.0952259898186, 42.44925598613918, 138.329172777012, 0.16562061677686873, 189.41651878878474, 27.181171886622906)
+2026-12-09 09:51:54,932 [INFO] [31msend_instruction is being called for input tensor([[2.3031e+03, 4.2449e+01, 1.3833e+02, 1.6562e-01, 1.8942e+02, 2.7181e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 09:51:54,932 [INFO] training_itr_5: evaluating input [2303.0952259898186, 42.44925598613918, 138.329172777012, 0.16562061677686873, 189.41651878878474, 27.181171886622906]
+2026-12-09 09:51:56,517 [INFO] Running program for tuesday
+2026-12-09 10:20:01,689 [INFO] Running program for wednesday
+2026-12-09 10:47:19,965 [INFO] Running program for thursday
+2026-12-09 11:14:33,817 [INFO] training_itr_5: weekly_ES=-4.002112, pooled_tt_ES=-32.715384, ODT_err=-92.210886, eval_time_sec=4958.89
+2026-12-09 11:14:33,819 [INFO] f_total result: -4.002112 (weekly_ES=-4.002112, pooled_tt_ES=-32.715384, ODT_err=-92.210886)
+2026-12-09 11:14:33,830 [INFO] Convergence | trial=5, stage=Sobol warm-start, objective=-4.002112, energy_score=4.002112, best_objective=-2.515394, best_energy_score=2.515394, improvement=-1.486718, no_improve_count=3
+2026-12-09 11:14:33,850 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 11:14:34,016 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 11:14:34,036 [INFO] Sobol warm-start trial 6/65: {'op_max_wait_time': 1858.2109304144979, 'op_detour_time_factor': 59.51525876764208, 'const_PUDO_duration': 273.68148252367973, 'rider_decline_base': 0.06807642034254968, 'op_dispatch_delay': 69.56103077158332, 'op_dispatch_delay_offpeak': 79.95887394994497}
+2026-12-09 11:14:34,036 [INFO] f_total evaluating: (1858.2109304144979, 59.51525876764208, 273.68148252367973, 0.06807642034254968, 69.56103077158332, 79.95887394994497)
+2026-12-09 11:14:34,036 [INFO] [31msend_instruction is being called for input tensor([[1.8582e+03, 5.9515e+01, 2.7368e+02, 6.8076e-02, 6.9561e+01, 7.9959e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 11:14:34,036 [INFO] training_itr_6: evaluating input [1858.2109304144979, 59.51525876764208, 273.68148252367973, 0.06807642034254968, 69.56103077158332, 79.95887394994497]
+2026-12-09 11:14:35,621 [INFO] Running program for tuesday
+2026-12-09 11:40:43,112 [INFO] Running program for wednesday
+2026-12-09 12:08:36,323 [INFO] Running program for thursday
+2026-12-09 12:36:56,481 [INFO] training_itr_6: weekly_ES=-5.448435, pooled_tt_ES=-165.744869, ODT_err=-110.833915, eval_time_sec=4942.45
+2026-12-09 12:36:56,483 [INFO] f_total result: -5.448435 (weekly_ES=-5.448435, pooled_tt_ES=-165.744869, ODT_err=-110.833915)
+2026-12-09 12:36:56,494 [INFO] Convergence | trial=6, stage=Sobol warm-start, objective=-5.448435, energy_score=5.448435, best_objective=-2.515394, best_energy_score=2.515394, improvement=-2.933041, no_improve_count=4
+2026-12-09 12:36:56,515 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 12:36:56,677 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 12:36:56,698 [INFO] Sobol warm-start trial 7/65: {'op_max_wait_time': 2170.6383431330323, 'op_detour_time_factor': 26.114975037053227, 'const_PUDO_duration': 70.7452102471143, 'rider_decline_base': 0.14025476551614702, 'op_dispatch_delay': 105.39358578622341, 'op_dispatch_delay_offpeak': 102.09656585007906}
+2026-12-09 12:36:56,698 [INFO] f_total evaluating: (2170.6383431330323, 26.114975037053227, 70.7452102471143, 0.14025476551614702, 105.39358578622341, 102.09656585007906)
+2026-12-09 12:36:56,698 [INFO] [31msend_instruction is being called for input tensor([[2.1706e+03, 2.6115e+01, 7.0745e+01, 1.4025e-01, 1.0539e+02, 1.0210e+02]],
+       dtype=torch.float64)[0m
+2026-12-09 12:36:56,698 [INFO] training_itr_7: evaluating input [2170.6383431330323, 26.114975037053227, 70.7452102471143, 0.14025476551614702, 105.39358578622341, 102.09656585007906]
+2026-12-09 12:36:58,311 [INFO] Running program for tuesday
+2026-12-09 13:06:04,897 [INFO] Running program for wednesday
+2026-12-09 13:35:12,151 [INFO] Running program for thursday
+2026-12-09 14:03:46,877 [INFO] training_itr_7: weekly_ES=-4.520859, pooled_tt_ES=-2.368863, ODT_err=-106.357307, eval_time_sec=5210.18
+2026-12-09 14:03:46,879 [INFO] f_total result: -4.520859 (weekly_ES=-4.520859, pooled_tt_ES=-2.368863, ODT_err=-106.357307)
+2026-12-09 14:03:46,891 [INFO] Convergence | trial=7, stage=Sobol warm-start, objective=-4.520859, energy_score=4.520859, best_objective=-2.515394, best_energy_score=2.515394, improvement=-2.005465, no_improve_count=5
+2026-12-09 14:03:46,912 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 14:03:47,064 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 14:03:47,085 [INFO] Sobol warm-start trial 8/65: {'op_max_wait_time': 2491.4915792644024, 'op_detour_time_factor': 43.20954986382276, 'const_PUDO_duration': 206.25008404254913, 'rider_decline_base': 0.08838397408835591, 'op_dispatch_delay': 155.63367873430252, 'op_dispatch_delay_offpeak': 34.99312821775675}
+2026-12-09 14:03:47,085 [INFO] f_total evaluating: (2491.4915792644024, 43.20954986382276, 206.25008404254913, 0.08838397408835591, 155.63367873430252, 34.99312821775675)
+2026-12-09 14:03:47,086 [INFO] [31msend_instruction is being called for input tensor([[2.4915e+03, 4.3210e+01, 2.0625e+02, 8.8384e-02, 1.5563e+02, 3.4993e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 14:03:47,086 [INFO] training_itr_8: evaluating input [2491.4915792644024, 43.20954986382276, 206.25008404254913, 0.08838397408835591, 155.63367873430252, 34.99312821775675]
+2026-12-09 14:03:48,690 [INFO] Running program for tuesday
+2026-12-09 14:36:15,305 [INFO] Running program for wednesday
+2026-12-09 15:05:35,146 [INFO] Running program for thursday
+2026-12-09 15:33:38,467 [INFO] training_itr_8: weekly_ES=-6.918170, pooled_tt_ES=-94.993570, ODT_err=-94.306303, eval_time_sec=5391.38
+2026-12-09 15:33:38,469 [INFO] f_total result: -6.918170 (weekly_ES=-6.918170, pooled_tt_ES=-94.993570, ODT_err=-94.306303)
+2026-12-09 15:33:38,480 [INFO] Convergence | trial=8, stage=Sobol warm-start, objective=-6.918170, energy_score=6.918170, best_objective=-2.515394, best_energy_score=2.515394, improvement=-4.402776, no_improve_count=6
+2026-12-09 15:33:38,502 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 15:33:38,672 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 15:33:38,692 [INFO] Sobol warm-start trial 9/65: {'op_max_wait_time': 2519.8536131531, 'op_detour_time_factor': 31.80867427494377, 'const_PUDO_duration': 94.0932421758771, 'rider_decline_base': 0.05344327450729907, 'op_dispatch_delay': 120.18453484401107, 'op_dispatch_delay_offpeak': 49.60836052894592}
+2026-12-09 15:33:38,692 [INFO] f_total evaluating: (2519.8536131531, 31.80867427494377, 94.0932421758771, 0.05344327450729907, 120.18453484401107, 49.60836052894592)
+2026-12-09 15:33:38,692 [INFO] [31msend_instruction is being called for input tensor([[2.5199e+03, 3.1809e+01, 9.4093e+01, 5.3443e-02, 1.2018e+02, 4.9608e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 15:33:38,693 [INFO] training_itr_9: evaluating input [2519.8536131531, 31.80867427494377, 94.0932421758771, 0.05344327450729907, 120.18453484401107, 49.60836052894592]
+2026-12-09 15:33:40,264 [INFO] Running program for tuesday
+2026-12-09 16:02:18,531 [INFO] Running program for wednesday
+2026-12-09 16:33:20,319 [INFO] Running program for thursday
+2026-12-09 17:08:28,829 [INFO] training_itr_9: weekly_ES=-6.761623, pooled_tt_ES=-43.883418, ODT_err=-93.726961, eval_time_sec=5690.14
+2026-12-09 17:08:28,832 [INFO] f_total result: -6.761623 (weekly_ES=-6.761623, pooled_tt_ES=-43.883418, ODT_err=-93.726961)
+2026-12-09 17:08:28,845 [INFO] Convergence | trial=9, stage=Sobol warm-start, objective=-6.761623, energy_score=6.761623, best_objective=-2.515394, best_energy_score=2.515394, improvement=-4.246229, no_improve_count=7
+2026-12-09 17:08:28,871 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60432617/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 21:42:40,113 [INFO] Resuming AxClient from checkpoint: /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 21:42:40,171 [INFO] Generation Strategy: GenerationStrategy(name='Sobol+BoTorch', steps=[Sobol for 25 trials, BoTorch for subsequent trials])
+2026-12-09 21:42:40,182 [INFO] Reloaded 9 previous objective evaluations from /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/result_intermediate.csv.
+2026-12-09 21:42:40,186 [INFO] Reloaded convergence log with 9 rows.
+2026-12-09 21:42:40,186 [INFO] Reconstructed 9 Sobol raw-metric rows for mid-Sobol resume.
+2026-12-09 21:42:40,186 [INFO] Completed trials already in Ax: 9. Starting from trial number 10.
+2026-12-09 21:42:40,222 [INFO] Sobol warm-start trial 10/65: {'op_max_wait_time': 2086.7967864498496, 'op_detour_time_factor': 69.74303906783462, 'const_PUDO_duration': 229.83256400562823, 'rider_decline_base': 0.18032243666239084, 'op_dispatch_delay': 140.84165764972568, 'op_dispatch_delay_offpeak': 117.5325970351696}
+2026-12-09 21:42:40,222 [INFO] f_total evaluating: (2086.7967864498496, 69.74303906783462, 229.83256400562823, 0.18032243666239084, 140.84165764972568, 117.5325970351696)
+2026-12-09 21:42:40,228 [INFO] [31msend_instruction is being called for input tensor([[2.0868e+03, 6.9743e+01, 2.2983e+02, 1.8032e-01, 1.4084e+02, 1.1753e+02]],
+       dtype=torch.float64)[0m
+2026-12-09 21:42:40,228 [INFO] training_itr_10: evaluating input [2086.7967864498496, 69.74303906783462, 229.83256400562823, 0.18032243666239084, 140.84165764972568, 117.5325970351696]
+2026-12-09 21:42:41,845 [INFO] Running program for tuesday
+2026-12-09 22:10:52,202 [INFO] Running program for wednesday
+2026-12-09 22:38:38,552 [INFO] Running program for thursday
+2026-12-09 23:07:31,235 [INFO] training_itr_10: weekly_ES=-3.434424, pooled_tt_ES=-104.134723, ODT_err=-118.289543, eval_time_sec=5091.01
+2026-12-09 23:07:31,237 [INFO] f_total result: -3.434424 (weekly_ES=-3.434424, pooled_tt_ES=-104.134723, ODT_err=-118.289543)
+2026-12-09 23:07:31,251 [INFO] Convergence | trial=10, stage=Sobol warm-start, objective=-3.434424, energy_score=3.434424, best_objective=-2.515394, best_energy_score=2.515394, improvement=-0.919030, no_improve_count=8
+2026-12-09 23:07:31,276 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-09 23:13:55,594 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-09 23:13:55,617 [INFO] Sobol warm-start trial 11/65: {'op_max_wait_time': 1903.1001402065158, 'op_detour_time_factor': 15.486023756675422, 'const_PUDO_duration': 161.64925877004862, 'rider_decline_base': 0.10316438716836275, 'op_dispatch_delay': 174.65983286499977, 'op_dispatch_delay_offpeak': 64.64008368551731}
+2026-12-09 23:13:55,617 [INFO] f_total evaluating: (1903.1001402065158, 15.486023756675422, 161.64925877004862, 0.10316438716836275, 174.65983286499977, 64.64008368551731)
+2026-12-09 23:13:55,618 [INFO] [31msend_instruction is being called for input tensor([[1.9031e+03, 1.5486e+01, 1.6165e+02, 1.0316e-01, 1.7466e+02, 6.4640e+01]],
+       dtype=torch.float64)[0m
+2026-12-09 23:13:55,618 [INFO] training_itr_11: evaluating input [1903.1001402065158, 15.486023756675422, 161.64925877004862, 0.10316438716836275, 174.65983286499977, 64.64008368551731]
+2026-12-09 23:13:57,222 [INFO] Running program for tuesday
+2026-12-09 23:42:08,134 [INFO] Running program for wednesday
+2026-12-10 00:10:32,565 [INFO] Running program for thursday
+2026-12-10 00:39:47,957 [INFO] training_itr_11: weekly_ES=-8.439776, pooled_tt_ES=-11.156717, ODT_err=-111.895005, eval_time_sec=5152.34
+2026-12-10 00:39:47,959 [INFO] f_total result: -8.439776 (weekly_ES=-8.439776, pooled_tt_ES=-11.156717, ODT_err=-111.895005)
+2026-12-10 00:39:47,971 [INFO] Convergence | trial=11, stage=Sobol warm-start, objective=-8.439776, energy_score=8.439776, best_objective=-2.515394, best_energy_score=2.515394, improvement=-5.924381, no_improve_count=9
+2026-12-10 00:39:47,999 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 00:39:48,152 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 00:39:48,175 [INFO] Sobol warm-start trial 12/65: {'op_max_wait_time': 2204.3134074658155, 'op_detour_time_factor': 53.39192058891058, 'const_PUDO_duration': 297.29395226575434, 'rider_decline_base': 0.12569864825345578, 'op_dispatch_delay': 84.31878872215748, 'op_dispatch_delay_offpeak': 12.448691055178642}
+2026-12-10 00:39:48,175 [INFO] f_total evaluating: (2204.3134074658155, 53.39192058891058, 297.29395226575434, 0.12569864825345578, 84.31878872215748, 12.448691055178642)
+2026-12-10 00:39:48,176 [INFO] [31msend_instruction is being called for input tensor([[2.2043e+03, 5.3392e+01, 2.9729e+02, 1.2570e-01, 8.4319e+01, 1.2449e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 00:39:48,176 [INFO] training_itr_12: evaluating input [2204.3134074658155, 53.39192058891058, 297.29395226575434, 0.12569864825345578, 84.31878872215748, 12.448691055178642]
+2026-12-10 00:39:49,779 [INFO] Running program for tuesday
+2026-12-10 01:10:04,278 [INFO] Running program for wednesday
+2026-12-10 01:41:01,220 [INFO] Running program for thursday
+2026-12-10 02:12:26,664 [INFO] training_itr_12: weekly_ES=-5.140864, pooled_tt_ES=-136.955048, ODT_err=-107.202031, eval_time_sec=5558.49
+2026-12-10 02:12:26,666 [INFO] f_total result: -5.140864 (weekly_ES=-5.140864, pooled_tt_ES=-136.955048, ODT_err=-107.202031)
+2026-12-10 02:12:26,679 [INFO] Convergence | trial=12, stage=Sobol warm-start, objective=-5.140864, energy_score=5.140864, best_objective=-2.515394, best_energy_score=2.515394, improvement=-2.625470, no_improve_count=10
+2026-12-10 02:12:26,708 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 02:12:26,892 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 02:12:26,929 [INFO] Sobol warm-start trial 13/65: {'op_max_wait_time': 2406.4299136400223, 'op_detour_time_factor': 24.29939648602158, 'const_PUDO_duration': 174.35170219279826, 'rider_decline_base': 0.15073761339299382, 'op_dispatch_delay': 63.2312542013824, 'op_dispatch_delay_offpeak': 44.20445155352354}
+2026-12-10 02:12:26,929 [INFO] f_total evaluating: (2406.4299136400223, 24.29939648602158, 174.35170219279826, 0.15073761339299382, 63.2312542013824, 44.20445155352354)
+2026-12-10 02:12:26,930 [INFO] [31msend_instruction is being called for input tensor([[2.4064e+03, 2.4299e+01, 1.7435e+02, 1.5074e-01, 6.3231e+01, 4.4204e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 02:12:26,930 [INFO] training_itr_13: evaluating input [2406.4299136400223, 24.29939648602158, 174.35170219279826, 0.15073761339299382, 63.2312542013824, 44.20445155352354]
+2026-12-10 02:12:28,539 [INFO] Running program for tuesday
+2026-12-10 02:43:53,075 [INFO] Running program for wednesday
+2026-12-10 03:15:09,804 [INFO] Running program for thursday
+2026-12-10 03:46:17,953 [INFO] training_itr_13: weekly_ES=-7.478554, pooled_tt_ES=-19.624046, ODT_err=-107.834473, eval_time_sec=5631.02
+2026-12-10 03:46:17,956 [INFO] f_total result: -7.478554 (weekly_ES=-7.478554, pooled_tt_ES=-19.624046, ODT_err=-107.834473)
+2026-12-10 03:46:17,969 [INFO] Convergence | trial=13, stage=Sobol warm-start, objective=-7.478554, energy_score=7.478554, best_objective=-2.515394, best_energy_score=2.515394, improvement=-4.963160, no_improve_count=11
+2026-12-10 03:46:17,998 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 03:46:18,139 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 03:46:18,163 [INFO] Sobol warm-start trial 14/65: {'op_max_wait_time': 1724.359186179936, 'op_detour_time_factor': 48.45654069446027, 'const_PUDO_duration': 39.88966975361109, 'rider_decline_base': 0.11585889882408083, 'op_dispatch_delay': 195.74148884043097, 'op_dispatch_delay_offpeak': 96.16191264241934}
+2026-12-10 03:46:18,163 [INFO] f_total evaluating: (1724.359186179936, 48.45654069446027, 39.88966975361109, 0.11585889882408083, 195.74148884043097, 96.16191264241934)
+2026-12-10 03:46:18,164 [INFO] [31msend_instruction is being called for input tensor([[1.7244e+03, 4.8457e+01, 3.9890e+01, 1.1586e-01, 1.9574e+02, 9.6162e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 03:46:18,164 [INFO] training_itr_14: evaluating input [1724.359186179936, 48.45654069446027, 39.88966975361109, 0.11585889882408083, 195.74148884043097, 96.16191264241934]
+2026-12-10 03:46:19,783 [INFO] Running program for tuesday
+2026-12-10 04:16:40,647 [INFO] Running program for wednesday
+2026-12-10 04:47:03,550 [INFO] Running program for thursday
+2026-12-10 05:17:29,029 [INFO] training_itr_14: weekly_ES=-3.037853, pooled_tt_ES=-16.715009, ODT_err=-96.869062, eval_time_sec=5470.87
+2026-12-10 05:17:29,031 [INFO] f_total result: -3.037853 (weekly_ES=-3.037853, pooled_tt_ES=-16.715009, ODT_err=-96.869062)
+2026-12-10 05:17:29,043 [INFO] Convergence | trial=14, stage=Sobol warm-start, objective=-3.037853, energy_score=3.037853, best_objective=-2.515394, best_energy_score=2.515394, improvement=-0.522459, no_improve_count=12
+2026-12-10 05:17:29,074 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 05:17:29,194 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 05:17:29,218 [INFO] Sobol warm-start trial 15/65: {'op_max_wait_time': 2038.9761755242944, 'op_detour_time_factor': 37.17540722806007, 'const_PUDO_duration': 241.7707732412964, 'rider_decline_base': 0.193388577317819, 'op_dispatch_delay': 161.88166104257107, 'op_dispatch_delay_offpeak': 89.29569829255342}
+2026-12-10 05:17:29,218 [INFO] f_total evaluating: (2038.9761755242944, 37.17540722806007, 241.7707732412964, 0.193388577317819, 161.88166104257107, 89.29569829255342)
+2026-12-10 05:17:29,219 [INFO] [31msend_instruction is being called for input tensor([[2.0390e+03, 3.7175e+01, 2.4177e+02, 1.9339e-01, 1.6188e+02, 8.9296e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 05:17:29,220 [INFO] training_itr_15: evaluating input [2038.9761755242944, 37.17540722806007, 241.7707732412964, 0.193388577317819, 161.88166104257107, 89.29569829255342]
+2026-12-10 05:17:30,842 [INFO] Running program for tuesday
+2026-12-10 05:46:09,202 [INFO] Running program for wednesday
+2026-12-10 06:15:34,295 [INFO] Running program for thursday
+2026-12-10 06:43:33,474 [INFO] training_itr_15: weekly_ES=-5.748591, pooled_tt_ES=-44.557918, ODT_err=-97.436083, eval_time_sec=5164.26
+2026-12-10 06:43:33,476 [INFO] f_total result: -5.748591 (weekly_ES=-5.748591, pooled_tt_ES=-44.557918, ODT_err=-97.436083)
+2026-12-10 06:43:33,487 [INFO] Convergence | trial=15, stage=Sobol warm-start, objective=-5.748591, energy_score=5.748591, best_objective=-2.515394, best_energy_score=2.515394, improvement=-3.233197, no_improve_count=13
+2026-12-10 06:43:33,516 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 06:52:33,521 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 06:52:33,545 [INFO] Sobol warm-start trial 16/65: {'op_max_wait_time': 2591.1717273294926, 'op_detour_time_factor': 61.3576886896044, 'const_PUDO_duration': 107.48602408915758, 'rider_decline_base': 0.07768027703277768, 'op_dispatch_delay': 99.14079695940018, 'op_dispatch_delay_offpeak': 21.137501634657383}
+2026-12-10 06:52:33,545 [INFO] f_total evaluating: (2591.1717273294926, 61.3576886896044, 107.48602408915758, 0.07768027703277768, 99.14079695940018, 21.137501634657383)
+2026-12-10 06:52:33,546 [INFO] [31msend_instruction is being called for input tensor([[2.5912e+03, 6.1358e+01, 1.0749e+02, 7.7680e-02, 9.9141e+01, 2.1138e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 06:52:33,546 [INFO] training_itr_16: evaluating input [2591.1717273294926, 61.3576886896044, 107.48602408915758, 0.07768027703277768, 99.14079695940018, 21.137501634657383]
+2026-12-10 06:52:35,121 [INFO] Running program for tuesday
+2026-12-10 07:26:53,056 [INFO] Running program for wednesday
+2026-12-10 08:02:17,598 [INFO] Running program for thursday
+2026-12-10 08:37:56,338 [INFO] training_itr_16: weekly_ES=-4.606444, pooled_tt_ES=-98.218926, ODT_err=-97.263354, eval_time_sec=6322.79
+2026-12-10 08:37:56,340 [INFO] f_total result: -4.606444 (weekly_ES=-4.606444, pooled_tt_ES=-98.218926, ODT_err=-97.263354)
+2026-12-10 08:37:56,353 [INFO] Convergence | trial=16, stage=Sobol warm-start, objective=-4.606444, energy_score=4.606444, best_objective=-2.515394, best_energy_score=2.515394, improvement=-2.091050, no_improve_count=14
+2026-12-10 08:37:56,386 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 08:43:53,285 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 08:43:53,323 [INFO] Sobol warm-start trial 17/65: {'op_max_wait_time': 2608.974276855588, 'op_detour_time_factor': 37.42693496402353, 'const_PUDO_duration': 223.65694295614958, 'rider_decline_base': 0.1368066230788827, 'op_dispatch_delay': 173.14756905660033, 'op_dispatch_delay_offpeak': 92.60589815676212}
+2026-12-10 08:43:53,323 [INFO] f_total evaluating: (2608.974276855588, 37.42693496402353, 223.65694295614958, 0.1368066230788827, 173.14756905660033, 92.60589815676212)
+2026-12-10 08:43:53,323 [INFO] [31msend_instruction is being called for input tensor([[2.6090e+03, 3.7427e+01, 2.2366e+02, 1.3681e-01, 1.7315e+02, 9.2606e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 08:43:53,323 [INFO] training_itr_17: evaluating input [2608.974276855588, 37.42693496402353, 223.65694295614958, 0.1368066230788827, 173.14756905660033, 92.60589815676212]
+2026-12-10 08:43:54,935 [INFO] Running program for tuesday
+2026-12-10 09:15:49,354 [INFO] Running program for wednesday
+2026-12-10 09:48:12,142 [INFO] Running program for thursday
+2026-12-10 10:17:57,525 [INFO] training_itr_17: weekly_ES=-8.175284, pooled_tt_ES=-61.853655, ODT_err=-91.996585, eval_time_sec=5644.20
+2026-12-10 10:17:57,528 [INFO] f_total result: -8.175284 (weekly_ES=-8.175284, pooled_tt_ES=-61.853655, ODT_err=-91.996585)
+2026-12-10 10:17:57,541 [INFO] Convergence | trial=17, stage=Sobol warm-start, objective=-8.175284, energy_score=8.175284, best_objective=-2.515394, best_energy_score=2.515394, improvement=-5.659889, no_improve_count=15
+2026-12-10 10:17:57,573 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 10:17:57,734 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 10:17:57,760 [INFO] Sobol warm-start trial 18/65: {'op_max_wait_time': 2052.8820192441344, 'op_detour_time_factor': 61.52905570343137, 'const_PUDO_duration': 87.08527752198279, 'rider_decline_base': 0.09668440222740174, 'op_dispatch_delay': 88.0185423605144, 'op_dispatch_delay_offpeak': 40.73654226958752}
+2026-12-10 10:17:57,760 [INFO] f_total evaluating: (2052.8820192441344, 61.52905570343137, 87.08527752198279, 0.09668440222740174, 88.0185423605144, 40.73654226958752)
+2026-12-10 10:17:57,761 [INFO] [31msend_instruction is being called for input tensor([[2.0529e+03, 6.1529e+01, 8.7085e+01, 9.6684e-02, 8.8019e+01, 4.0737e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 10:17:57,761 [INFO] training_itr_18: evaluating input [2052.8820192441344, 61.52905570343137, 87.08527752198279, 0.09668440222740174, 88.0185423605144, 40.73654226958752]
+2026-12-10 10:17:59,362 [INFO] Running program for tuesday
+2026-12-10 10:47:12,594 [INFO] Running program for wednesday
+2026-12-10 11:19:26,796 [INFO] Running program for thursday
+2026-12-10 11:54:12,291 [INFO] training_itr_18: weekly_ES=-2.412526, pooled_tt_ES=-80.978463, ODT_err=-89.924427, eval_time_sec=5774.53
+2026-12-10 11:54:12,294 [INFO] f_total result: -2.412526 (weekly_ES=-2.412526, pooled_tt_ES=-80.978463, ODT_err=-89.924427)
+2026-12-10 11:54:12,307 [INFO] Convergence | trial=18, stage=Sobol warm-start, objective=-2.412526, energy_score=2.412526, best_objective=-2.412526, best_energy_score=2.412526, improvement=0.102869, no_improve_count=0
+2026-12-10 11:54:12,343 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 11:54:12,514 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 11:54:12,540 [INFO] Sobol warm-start trial 19/65: {'op_max_wait_time': 1741.7057303711772, 'op_detour_time_factor': 22.758414293639362, 'const_PUDO_duration': 291.0770117864013, 'rider_decline_base': 0.1692334868013859, 'op_dispatch_delay': 121.9360314309597, 'op_dispatch_delay_offpeak': 17.691591382026672}
+2026-12-10 11:54:12,541 [INFO] f_total evaluating: (1741.7057303711772, 22.758414293639362, 291.0770117864013, 0.1692334868013859, 121.9360314309597, 17.691591382026672)
+2026-12-10 11:54:12,542 [INFO] [31msend_instruction is being called for input tensor([[1.7417e+03, 2.2758e+01, 2.9108e+02, 1.6923e-01, 1.2194e+02, 1.7692e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 11:54:12,542 [INFO] training_itr_19: evaluating input [1741.7057303711772, 22.758414293639362, 291.0770117864013, 0.1692334868013859, 121.9360314309597, 17.691591382026672]
+2026-12-10 11:54:14,174 [INFO] Running program for tuesday
+2026-12-10 12:21:44,405 [INFO] Running program for wednesday
+2026-12-10 12:51:46,618 [INFO] Running program for thursday
+2026-12-10 13:20:03,615 [INFO] training_itr_19: weekly_ES=-8.794401, pooled_tt_ES=-42.696608, ODT_err=-109.998682, eval_time_sec=5151.07
+2026-12-10 13:20:03,617 [INFO] f_total result: -8.794401 (weekly_ES=-8.794401, pooled_tt_ES=-42.696608, ODT_err=-109.998682)
+2026-12-10 13:20:03,630 [INFO] Convergence | trial=19, stage=Sobol warm-start, objective=-8.794401, energy_score=8.794401, best_objective=-2.412526, best_energy_score=2.412526, improvement=-6.381875, no_improve_count=1
+2026-12-10 13:20:03,664 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 13:20:03,800 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 13:20:03,828 [INFO] Sobol warm-start trial 20/65: {'op_max_wait_time': 2419.8759373277426, 'op_detour_time_factor': 46.99655517935753, 'const_PUDO_duration': 154.68262963928282, 'rider_decline_base': 0.05994085390120745, 'op_dispatch_delay': 136.90265454351902, 'op_dispatch_delay_offpeak': 85.70303186774254}
+2026-12-10 13:20:03,828 [INFO] f_total evaluating: (2419.8759373277426, 46.99655517935753, 154.68262963928282, 0.05994085390120745, 136.90265454351902, 85.70303186774254)
+2026-12-10 13:20:03,829 [INFO] [31msend_instruction is being called for input tensor([[2.4199e+03, 4.6997e+01, 1.5468e+02, 5.9941e-02, 1.3690e+02, 8.5703e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 13:20:03,829 [INFO] training_itr_20: evaluating input [2419.8759373277426, 46.99655517935753, 154.68262963928282, 0.05994085390120745, 136.90265454351902, 85.70303186774254]
+2026-12-10 13:20:05,445 [INFO] Running program for tuesday
+2026-12-10 13:50:47,692 [INFO] Running program for wednesday
+2026-12-10 14:22:17,795 [INFO] Running program for thursday
+2026-12-10 14:55:59,901 [INFO] training_itr_20: weekly_ES=-5.737645, pooled_tt_ES=-96.397368, ODT_err=-103.630020, eval_time_sec=5756.07
+2026-12-10 14:55:59,903 [INFO] f_total result: -5.737645 (weekly_ES=-5.737645, pooled_tt_ES=-96.397368, ODT_err=-103.630020)
+2026-12-10 14:55:59,917 [INFO] Convergence | trial=20, stage=Sobol warm-start, objective=-5.737645, energy_score=5.737645, best_objective=-2.412526, best_energy_score=2.412526, improvement=-3.325120, no_improve_count=2
+2026-12-10 14:55:59,955 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 15:05:32,119 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 15:05:32,145 [INFO] Sobol warm-start trial 21/65: {'op_max_wait_time': 2252.916742861271, 'op_detour_time_factor': 17.812555455602705, 'const_PUDO_duration': 33.7140401545912, 'rider_decline_base': 0.08408258492127062, 'op_dispatch_delay': 150.23513762280345, 'op_dispatch_delay_offpeak': 113.47855020314455}
+2026-12-10 15:05:32,145 [INFO] f_total evaluating: (2252.916742861271, 17.812555455602705, 33.7140401545912, 0.08408258492127062, 150.23513762280345, 113.47855020314455)
+2026-12-10 15:05:32,146 [INFO] [31msend_instruction is being called for input tensor([[2.2529e+03, 1.7813e+01, 3.3714e+01, 8.4083e-02, 1.5024e+02, 1.1348e+02]],
+       dtype=torch.float64)[0m
+2026-12-10 15:05:32,146 [INFO] training_itr_21: evaluating input [2252.916742861271, 17.812555455602705, 33.7140401545912, 0.08408258492127062, 150.23513762280345, 113.47855020314455]
+2026-12-10 15:05:33,785 [INFO] Running program for tuesday
+2026-12-10 15:39:50,839 [INFO] Running program for wednesday
+2026-12-10 16:14:07,572 [INFO] Running program for thursday
+2026-12-10 16:49:11,378 [INFO] training_itr_21: weekly_ES=-6.013423, pooled_tt_ES=-7.699307, ODT_err=-110.591517, eval_time_sec=6219.23
+2026-12-10 16:49:11,380 [INFO] f_total result: -6.013423 (weekly_ES=-6.013423, pooled_tt_ES=-7.699307, ODT_err=-110.591517)
+2026-12-10 16:49:11,395 [INFO] Convergence | trial=21, stage=Sobol warm-start, objective=-6.013423, energy_score=6.013423, best_objective=-2.412526, best_energy_score=2.412526, improvement=-3.600897, no_improve_count=3
+2026-12-10 16:49:11,435 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 16:49:11,642 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 16:49:11,670 [INFO] Sobol warm-start trial 22/65: {'op_max_wait_time': 1947.7876963093877, 'op_detour_time_factor': 55.79858678393066, 'const_PUDO_duration': 167.3437299951911, 'rider_decline_base': 0.1822026393376291, 'op_dispatch_delay': 108.59981438145041, 'op_dispatch_delay_offpeak': 45.70098403841257}
+2026-12-10 16:49:11,670 [INFO] f_total evaluating: (1947.7876963093877, 55.79858678393066, 167.3437299951911, 0.1822026393376291, 108.59981438145041, 45.70098403841257)
+2026-12-10 16:49:11,671 [INFO] [31msend_instruction is being called for input tensor([[1.9478e+03, 5.5799e+01, 1.6734e+02, 1.8220e-01, 1.0860e+02, 4.5701e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 16:49:11,671 [INFO] training_itr_22: evaluating input [1947.7876963093877, 55.79858678393066, 167.3437299951911, 0.1822026393376291, 108.59981438145041, 45.70098403841257]
+2026-12-10 16:49:13,337 [INFO] Running program for tuesday
+2026-12-10 17:22:41,411 [INFO] Running program for wednesday
+2026-12-10 17:53:11,105 [INFO] Running program for thursday
+2026-12-10 18:22:33,391 [INFO] training_itr_22: weekly_ES=-2.964921, pooled_tt_ES=-62.222559, ODT_err=-95.855430, eval_time_sec=5601.72
+2026-12-10 18:22:33,394 [INFO] f_total result: -2.964921 (weekly_ES=-2.964921, pooled_tt_ES=-62.222559, ODT_err=-95.855430)
+2026-12-10 18:22:33,407 [INFO] Convergence | trial=22, stage=Sobol warm-start, objective=-2.964921, energy_score=2.964921, best_objective=-2.412526, best_energy_score=2.412526, improvement=-0.552396, no_improve_count=4
+2026-12-10 18:22:33,447 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 18:22:33,647 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 18:22:33,674 [INFO] Sobol warm-start trial 23/65: {'op_max_wait_time': 2135.85588876158, 'op_detour_time_factor': 29.05289948452264, 'const_PUDO_duration': 101.26905896700919, 'rider_decline_base': 0.10943928202614189, 'op_dispatch_delay': 74.57016877830029, 'op_dispatch_delay_offpeak': 8.504719845950603}
+2026-12-10 18:22:33,674 [INFO] f_total evaluating: (2135.85588876158, 29.05289948452264, 101.26905896700919, 0.10943928202614189, 74.57016877830029, 8.504719845950603)
+2026-12-10 18:22:33,674 [INFO] [31msend_instruction is being called for input tensor([[2.1359e+03, 2.9053e+01, 1.0127e+02, 1.0944e-01, 7.4570e+01, 8.5047e+00]],
+       dtype=torch.float64)[0m
+2026-12-10 18:22:33,674 [INFO] training_itr_23: evaluating input [2135.85588876158, 29.05289948452264, 101.26905896700919, 0.10943928202614189, 74.57016877830029, 8.504719845950603]
+2026-12-10 18:22:35,295 [INFO] Running program for tuesday
+2026-12-10 18:55:40,536 [INFO] Running program for wednesday
+2026-12-10 19:26:40,582 [INFO] Running program for thursday
+2026-12-10 19:55:34,467 [INFO] training_itr_23: weekly_ES=-4.119312, pooled_tt_ES=-21.292518, ODT_err=-101.634630, eval_time_sec=5580.79
+2026-12-10 19:55:34,470 [INFO] f_total result: -4.119312 (weekly_ES=-4.119312, pooled_tt_ES=-21.292518, ODT_err=-101.634630)
+2026-12-10 19:55:34,482 [INFO] Convergence | trial=23, stage=Sobol warm-start, objective=-4.119312, energy_score=4.119312, best_objective=-2.412526, best_energy_score=2.412526, improvement=-1.706786, no_improve_count=5
+2026-12-10 19:55:34,518 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 20:10:10,738 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 20:10:10,764 [INFO] Sobol warm-start trial 24/65: {'op_max_wait_time': 2565.0007508695126, 'op_detour_time_factor': 66.90629382617772, 'const_PUDO_duration': 234.80412047356367, 'rider_decline_base': 0.1619042397476733, 'op_dispatch_delay': 186.59006357192993, 'op_dispatch_delay_offpeak': 60.60797866433859}
+2026-12-10 20:10:10,764 [INFO] f_total evaluating: (2565.0007508695126, 66.90629382617772, 234.80412047356367, 0.1619042397476733, 186.59006357192993, 60.60797866433859)
+2026-12-10 20:10:10,765 [INFO] [31msend_instruction is being called for input tensor([[2.5650e+03, 6.6906e+01, 2.3480e+02, 1.6190e-01, 1.8659e+02, 6.0608e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 20:10:10,765 [INFO] training_itr_24: evaluating input [2565.0007508695126, 66.90629382617772, 234.80412047356367, 0.1619042397476733, 186.59006357192993, 60.60797866433859]
+2026-12-10 20:10:12,388 [INFO] Running program for tuesday
+2026-12-10 20:40:55,603 [INFO] Running program for wednesday
+2026-12-10 21:11:30,772 [INFO] Running program for thursday
+2026-12-10 21:43:15,124 [INFO] training_itr_24: weekly_ES=-5.551807, pooled_tt_ES=-113.164211, ODT_err=-110.300221, eval_time_sec=5584.36
+2026-12-10 21:43:15,126 [INFO] f_total result: -5.551807 (weekly_ES=-5.551807, pooled_tt_ES=-113.164211, ODT_err=-110.300221)
+2026-12-10 21:43:15,138 [INFO] Convergence | trial=24, stage=Sobol warm-start, objective=-5.551807, energy_score=5.551807, best_objective=-2.412526, best_energy_score=2.412526, improvement=-3.139281, no_improve_count=6
+2026-12-10 21:43:15,174 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 21:51:45,999 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 21:51:46,027 [INFO] Sobol warm-start trial 25/65: {'op_max_wait_time': 2473.6575845628977, 'op_detour_time_factor': 28.085554372519255, 'const_PUDO_duration': 124.88127775490284, 'rider_decline_base': 0.1968365686014295, 'op_dispatch_delay': 81.68886696919799, 'op_dispatch_delay_offpeak': 76.0513112694025}
+2026-12-10 21:51:46,027 [INFO] f_total evaluating: (2473.6575845628977, 28.085554372519255, 124.88127775490284, 0.1968365686014295, 81.68886696919799, 76.0513112694025)
+2026-12-10 21:51:46,028 [INFO] [31msend_instruction is being called for input tensor([[2.4737e+03, 2.8086e+01, 1.2488e+02, 1.9684e-01, 8.1689e+01, 7.6051e+01]],
+       dtype=torch.float64)[0m
+2026-12-10 21:51:46,028 [INFO] training_itr_25: evaluating input [2473.6575845628977, 28.085554372519255, 124.88127775490284, 0.1968365686014295, 81.68886696919799, 76.0513112694025]
+2026-12-10 21:51:47,647 [INFO] Running program for tuesday
+2026-12-10 22:21:05,954 [INFO] Running program for wednesday
+2026-12-10 22:48:59,889 [INFO] Running program for thursday
+2026-12-10 23:16:15,042 [INFO] training_itr_25: weekly_ES=-6.028892, pooled_tt_ES=-2.310110, ODT_err=-98.745519, eval_time_sec=5069.02
+2026-12-10 23:16:15,044 [INFO] f_total result: -6.028892 (weekly_ES=-6.028892, pooled_tt_ES=-2.310110, ODT_err=-98.745519)
+2026-12-10 23:16:15,056 [INFO] Convergence | trial=25, stage=Sobol warm-start, objective=-6.028892, energy_score=6.028892, best_objective=-2.412526, best_energy_score=2.412526, improvement=-3.616367, no_improve_count=7
+2026-12-10 23:16:15,093 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-10 23:18:17,433 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-10 23:18:17,434 [INFO] Sobol-phase normalisation stds computed and saved: {'weekly_ES': 1, 'pooled_tt_ES': 1, 'ODT_std_err': 1}
+2026-12-10 23:18:17,695 [INFO] Rewrote 25 convergence_log entries on rescaled scale. best_so_far reset to -2.412526.
+2026-12-10 23:18:17,706 [INFO] AxClient rebuilt with 25 rescaled Sobol observations. Flag written to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_rebuilt.flag.
+2026-12-10 23:18:28,477 [INFO] Reset no_improve_count to 0 at the start of BO/SAASBO phase.
+2026-12-10 23:18:28,477 [INFO] Bayesian optimization trial 26/65: {'op_max_wait_time': 2043.1163859988205, 'op_detour_time_factor': 47.371692437972364, 'const_PUDO_duration': 30.0, 'rider_decline_base': 0.12680834506925506, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-10 23:18:28,477 [INFO] f_total evaluating: (2043.1163859988205, 47.371692437972364, 30.0, 0.12680834506925506, 60.0, 0.0)
+2026-12-10 23:18:28,477 [INFO] [31msend_instruction is being called for input tensor([[2.0431e+03, 4.7372e+01, 3.0000e+01, 1.2681e-01, 6.0000e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-10 23:18:28,477 [INFO] optimization_itr_1: evaluating input [2043.1163859988205, 47.371692437972364, 30.0, 0.12680834506925506, 60.0, 0.0]
+2026-12-10 23:18:30,102 [INFO] Running program for tuesday
+2026-12-10 23:47:49,460 [INFO] Running program for wednesday
+2026-12-11 00:18:17,478 [INFO] Running program for thursday
+2026-12-11 00:50:39,779 [INFO] optimization_itr_1: weekly_ES=-2.478352, pooled_tt_ES=-15.627837, ODT_err=-95.257706, eval_time_sec=5531.30
+2026-12-11 00:50:39,782 [INFO] f_total result: -2.478352 (weekly_ES=-2.478352, pooled_tt_ES=-15.627837, ODT_err=-95.257706)
+2026-12-11 00:50:39,796 [INFO] Convergence | trial=26, stage=Bayesian optimization, objective=-2.478352, energy_score=2.478352, best_objective=-2.412526, best_energy_score=2.412526, improvement=-0.065826, no_improve_count=1
+2026-12-11 00:50:39,830 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 01:04:47,425 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 01:04:49,132 [INFO] Bayesian optimization trial 27/65: {'op_max_wait_time': 2032.9023248191775, 'op_detour_time_factor': 53.231603922732354, 'const_PUDO_duration': 81.02237641864923, 'rider_decline_base': 0.12852687346040734, 'op_dispatch_delay': 91.69261870735782, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 01:04:49,132 [INFO] f_total evaluating: (2032.9023248191775, 53.231603922732354, 81.02237641864923, 0.12852687346040734, 91.69261870735782, 0.0)
+2026-12-11 01:04:49,132 [INFO] [31msend_instruction is being called for input tensor([[2.0329e+03, 5.3232e+01, 8.1022e+01, 1.2853e-01, 9.1693e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 01:04:49,132 [INFO] optimization_itr_2: evaluating input [2032.9023248191775, 53.231603922732354, 81.02237641864923, 0.12852687346040734, 91.69261870735782, 0.0]
+2026-12-11 01:04:50,766 [INFO] Running program for tuesday
+2026-12-11 01:37:04,328 [INFO] Running program for wednesday
+2026-12-11 02:08:59,138 [INFO] Running program for thursday
+2026-12-11 02:40:34,126 [INFO] optimization_itr_2: weekly_ES=-2.252235, pooled_tt_ES=-48.736416, ODT_err=-92.582018, eval_time_sec=5744.99
+2026-12-11 02:40:34,129 [INFO] f_total result: -2.252235 (weekly_ES=-2.252235, pooled_tt_ES=-48.736416, ODT_err=-92.582018)
+2026-12-11 02:40:34,142 [INFO] Convergence | trial=27, stage=Bayesian optimization, objective=-2.252235, energy_score=2.252235, best_objective=-2.252235, best_energy_score=2.252235, improvement=0.160291, no_improve_count=0
+2026-12-11 02:40:34,176 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 02:40:34,323 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 02:40:36,118 [INFO] Bayesian optimization trial 28/65: {'op_max_wait_time': 2046.8037636270165, 'op_detour_time_factor': 54.714250153314254, 'const_PUDO_duration': 77.6619462274046, 'rider_decline_base': 0.12980829202595812, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 120.0}
+2026-12-11 02:40:36,118 [INFO] f_total evaluating: (2046.8037636270165, 54.714250153314254, 77.6619462274046, 0.12980829202595812, 60.0, 120.0)
+2026-12-11 02:40:36,118 [INFO] [31msend_instruction is being called for input tensor([[2.0468e+03, 5.4714e+01, 7.7662e+01, 1.2981e-01, 6.0000e+01, 1.2000e+02]],
+       dtype=torch.float64)[0m
+2026-12-11 02:40:36,118 [INFO] optimization_itr_3: evaluating input [2046.8037636270165, 54.714250153314254, 77.6619462274046, 0.12980829202595812, 60.0, 120.0]
+2026-12-11 02:40:37,731 [INFO] Running program for tuesday
+2026-12-11 03:12:34,296 [INFO] Running program for wednesday
+2026-12-11 03:44:48,006 [INFO] Running program for thursday
+2026-12-11 04:16:48,800 [INFO] optimization_itr_3: weekly_ES=-2.432153, pooled_tt_ES=-44.632199, ODT_err=-101.702871, eval_time_sec=5772.68
+2026-12-11 04:16:48,802 [INFO] f_total result: -2.432153 (weekly_ES=-2.432153, pooled_tt_ES=-44.632199, ODT_err=-101.702871)
+2026-12-11 04:16:48,815 [INFO] Convergence | trial=28, stage=Bayesian optimization, objective=-2.432153, energy_score=2.432153, best_objective=-2.252235, best_energy_score=2.252235, improvement=-0.179918, no_improve_count=1
+2026-12-11 04:16:48,851 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 04:16:49,108 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 04:16:51,129 [INFO] Bayesian optimization trial 29/65: {'op_max_wait_time': 2041.821599609919, 'op_detour_time_factor': 56.240602779396625, 'const_PUDO_duration': 64.10355200401149, 'rider_decline_base': 0.11806867526592049, 'op_dispatch_delay': 174.3561763089071, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 04:16:51,129 [INFO] f_total evaluating: (2041.821599609919, 56.240602779396625, 64.10355200401149, 0.11806867526592049, 174.3561763089071, 0.0)
+2026-12-11 04:16:51,130 [INFO] [31msend_instruction is being called for input tensor([[2.0418e+03, 5.6241e+01, 6.4104e+01, 1.1807e-01, 1.7436e+02, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 04:16:51,130 [INFO] optimization_itr_4: evaluating input [2041.821599609919, 56.240602779396625, 64.10355200401149, 0.11806867526592049, 174.3561763089071, 0.0]
+2026-12-11 04:16:52,753 [INFO] Running program for tuesday
+2026-12-11 04:48:26,236 [INFO] Running program for wednesday
+2026-12-11 05:19:38,129 [INFO] Running program for thursday
+2026-12-11 05:50:54,909 [INFO] optimization_itr_4: weekly_ES=-2.429363, pooled_tt_ES=-48.381243, ODT_err=-100.472538, eval_time_sec=5643.78
+2026-12-11 05:50:54,911 [INFO] f_total result: -2.429363 (weekly_ES=-2.429363, pooled_tt_ES=-48.381243, ODT_err=-100.472538)
+2026-12-11 05:50:54,924 [INFO] Convergence | trial=29, stage=Bayesian optimization, objective=-2.429363, energy_score=2.429363, best_objective=-2.252235, best_energy_score=2.252235, improvement=-0.177128, no_improve_count=2
+2026-12-11 05:50:54,960 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 05:50:55,086 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 05:50:56,510 [INFO] Bayesian optimization trial 30/65: {'op_max_wait_time': 1964.706642568282, 'op_detour_time_factor': 49.48509238897334, 'const_PUDO_duration': 66.3354204902858, 'rider_decline_base': 0.09101523100926806, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 05:50:56,510 [INFO] f_total evaluating: (1964.706642568282, 49.48509238897334, 66.3354204902858, 0.09101523100926806, 60.0, 0.0)
+2026-12-11 05:50:56,511 [INFO] [31msend_instruction is being called for input tensor([[1.9647e+03, 4.9485e+01, 6.6335e+01, 9.1015e-02, 6.0000e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 05:50:56,511 [INFO] optimization_itr_5: evaluating input [1964.706642568282, 49.48509238897334, 66.3354204902858, 0.09101523100926806, 60.0, 0.0]
+2026-12-11 05:50:58,123 [INFO] Running program for tuesday
+2026-12-11 06:22:03,882 [INFO] Running program for wednesday
+2026-12-11 06:53:48,980 [INFO] Running program for thursday
+2026-12-11 07:25:42,550 [INFO] optimization_itr_5: weekly_ES=-2.329963, pooled_tt_ES=-54.772562, ODT_err=-85.274975, eval_time_sec=5686.04
+2026-12-11 07:25:42,553 [INFO] f_total result: -2.329963 (weekly_ES=-2.329963, pooled_tt_ES=-54.772562, ODT_err=-85.274975)
+2026-12-11 07:25:42,566 [INFO] Convergence | trial=30, stage=Bayesian optimization, objective=-2.329963, energy_score=2.329963, best_objective=-2.252235, best_energy_score=2.252235, improvement=-0.077728, no_improve_count=3
+2026-12-11 07:25:42,604 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 07:41:13,595 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 07:41:15,149 [INFO] Bayesian optimization trial 31/65: {'op_max_wait_time': 2036.0272778109893, 'op_detour_time_factor': 51.42292421305647, 'const_PUDO_duration': 83.59541268122854, 'rider_decline_base': 0.1457081093876817, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 07:41:15,149 [INFO] f_total evaluating: (2036.0272778109893, 51.42292421305647, 83.59541268122854, 0.1457081093876817, 60.0, 0.0)
+2026-12-11 07:41:15,150 [INFO] [31msend_instruction is being called for input tensor([[2.0360e+03, 5.1423e+01, 8.3595e+01, 1.4571e-01, 6.0000e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 07:41:15,150 [INFO] optimization_itr_6: evaluating input [2036.0272778109893, 51.42292421305647, 83.59541268122854, 0.1457081093876817, 60.0, 0.0]
+2026-12-11 07:41:16,761 [INFO] Running program for tuesday
+2026-12-11 08:12:54,250 [INFO] Running program for wednesday
+2026-12-11 08:44:14,112 [INFO] Running program for thursday
+2026-12-11 09:15:44,323 [INFO] optimization_itr_6: weekly_ES=-2.411555, pooled_tt_ES=-38.842743, ODT_err=-90.090497, eval_time_sec=5669.17
+2026-12-11 09:15:44,326 [INFO] f_total result: -2.411555 (weekly_ES=-2.411555, pooled_tt_ES=-38.842743, ODT_err=-90.090497)
+2026-12-11 09:15:44,339 [INFO] Convergence | trial=31, stage=Bayesian optimization, objective=-2.411555, energy_score=2.411555, best_objective=-2.252235, best_energy_score=2.252235, improvement=-0.159320, no_improve_count=4
+2026-12-11 09:15:44,378 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 09:16:37,967 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 09:16:40,243 [INFO] Bayesian optimization trial 32/65: {'op_max_wait_time': 2046.495152079515, 'op_detour_time_factor': 50.69670083601623, 'const_PUDO_duration': 64.14113808818563, 'rider_decline_base': 0.11002134580517808, 'op_dispatch_delay': 101.79653821867808, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 09:16:40,243 [INFO] f_total evaluating: (2046.495152079515, 50.69670083601623, 64.14113808818563, 0.11002134580517808, 101.79653821867808, 0.0)
+2026-12-11 09:16:40,244 [INFO] [31msend_instruction is being called for input tensor([[2.0465e+03, 5.0697e+01, 6.4141e+01, 1.1002e-01, 1.0180e+02, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 09:16:40,244 [INFO] optimization_itr_7: evaluating input [2046.495152079515, 50.69670083601623, 64.14113808818563, 0.11002134580517808, 101.79653821867808, 0.0]
+2026-12-11 09:16:41,848 [INFO] Running program for tuesday
+2026-12-11 09:48:09,986 [INFO] Running program for wednesday
+2026-12-11 10:19:59,757 [INFO] Running program for thursday
+2026-12-11 10:47:42,138 [INFO] optimization_itr_7: weekly_ES=-2.149933, pooled_tt_ES=-44.444372, ODT_err=-93.202570, eval_time_sec=5461.89
+2026-12-11 10:47:42,141 [INFO] f_total result: -2.149933 (weekly_ES=-2.149933, pooled_tt_ES=-44.444372, ODT_err=-93.202570)
+2026-12-11 10:47:42,153 [INFO] Convergence | trial=32, stage=Bayesian optimization, objective=-2.149933, energy_score=2.149933, best_objective=-2.149933, best_energy_score=2.149933, improvement=0.102302, no_improve_count=0
+2026-12-11 10:47:42,190 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 10:47:42,326 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 10:47:44,161 [INFO] Bayesian optimization trial 33/65: {'op_max_wait_time': 2015.9026175861813, 'op_detour_time_factor': 52.79085252146518, 'const_PUDO_duration': 30.0, 'rider_decline_base': 0.08283181861258117, 'op_dispatch_delay': 121.256757472734, 'op_dispatch_delay_offpeak': 120.0}
+2026-12-11 10:47:44,161 [INFO] f_total evaluating: (2015.9026175861813, 52.79085252146518, 30.0, 0.08283181861258117, 121.256757472734, 120.0)
+2026-12-11 10:47:44,162 [INFO] [31msend_instruction is being called for input tensor([[2.0159e+03, 5.2791e+01, 3.0000e+01, 8.2832e-02, 1.2126e+02, 1.2000e+02]],
+       dtype=torch.float64)[0m
+2026-12-11 10:47:44,162 [INFO] optimization_itr_8: evaluating input [2015.9026175861813, 52.79085252146518, 30.0, 0.08283181861258117, 121.256757472734, 120.0]
+2026-12-11 10:47:45,728 [INFO] Running program for tuesday
+2026-12-11 11:17:47,863 [INFO] Running program for wednesday
+2026-12-11 11:46:28,766 [INFO] Running program for thursday
+2026-12-11 12:15:27,338 [INFO] optimization_itr_8: weekly_ES=-2.572785, pooled_tt_ES=-37.838567, ODT_err=-89.489598, eval_time_sec=5263.18
+2026-12-11 12:15:27,341 [INFO] f_total result: -2.572785 (weekly_ES=-2.572785, pooled_tt_ES=-37.838567, ODT_err=-89.489598)
+2026-12-11 12:15:27,354 [INFO] Convergence | trial=33, stage=Bayesian optimization, objective=-2.572785, energy_score=2.572785, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.422851, no_improve_count=1
+2026-12-11 12:15:27,394 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 12:15:27,650 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 12:15:29,265 [INFO] Bayesian optimization trial 34/65: {'op_max_wait_time': 2105.477053027858, 'op_detour_time_factor': 52.466515484294554, 'const_PUDO_duration': 77.46680048408089, 'rider_decline_base': 0.1124542203030119, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 12:15:29,265 [INFO] f_total evaluating: (2105.477053027858, 52.466515484294554, 77.46680048408089, 0.1124542203030119, 60.0, 0.0)
+2026-12-11 12:15:29,266 [INFO] [31msend_instruction is being called for input tensor([[2.1055e+03, 5.2467e+01, 7.7467e+01, 1.1245e-01, 6.0000e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 12:15:29,266 [INFO] optimization_itr_9: evaluating input [2105.477053027858, 52.466515484294554, 77.46680048408089, 0.1124542203030119, 60.0, 0.0]
+2026-12-11 12:15:30,947 [INFO] Running program for tuesday
+2026-12-11 12:49:56,169 [INFO] Running program for wednesday
+2026-12-11 13:24:41,939 [INFO] Running program for thursday
+2026-12-11 13:58:25,329 [INFO] optimization_itr_9: weekly_ES=-2.165882, pooled_tt_ES=-54.728762, ODT_err=-94.589670, eval_time_sec=6176.06
+2026-12-11 13:58:25,332 [INFO] f_total result: -2.165882 (weekly_ES=-2.165882, pooled_tt_ES=-54.728762, ODT_err=-94.589670)
+2026-12-11 13:58:25,346 [INFO] Convergence | trial=34, stage=Bayesian optimization, objective=-2.165882, energy_score=2.165882, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.015949, no_improve_count=2
+2026-12-11 13:58:25,391 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 13:58:25,595 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 13:58:28,330 [INFO] Bayesian optimization trial 35/65: {'op_max_wait_time': 2053.072417933877, 'op_detour_time_factor': 53.14759372085497, 'const_PUDO_duration': 84.8896893053993, 'rider_decline_base': 0.11587716955932996, 'op_dispatch_delay': 98.74249587224203, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 13:58:28,330 [INFO] f_total evaluating: (2053.072417933877, 53.14759372085497, 84.8896893053993, 0.11587716955932996, 98.74249587224203, 0.0)
+2026-12-11 13:58:28,331 [INFO] [31msend_instruction is being called for input tensor([[2.0531e+03, 5.3148e+01, 8.4890e+01, 1.1588e-01, 9.8742e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 13:58:28,331 [INFO] optimization_itr_10: evaluating input [2053.072417933877, 53.14759372085497, 84.8896893053993, 0.11587716955932996, 98.74249587224203, 0.0]
+2026-12-11 13:58:29,958 [INFO] Running program for tuesday
+2026-12-11 14:29:54,604 [INFO] Running program for wednesday
+2026-12-11 14:57:27,562 [INFO] Running program for thursday
+2026-12-11 15:25:09,654 [INFO] optimization_itr_10: weekly_ES=-2.191703, pooled_tt_ES=-57.079227, ODT_err=-94.660992, eval_time_sec=5201.32
+2026-12-11 15:25:09,657 [INFO] f_total result: -2.191703 (weekly_ES=-2.191703, pooled_tt_ES=-57.079227, ODT_err=-94.660992)
+2026-12-11 15:25:09,669 [INFO] Convergence | trial=35, stage=Bayesian optimization, objective=-2.191703, energy_score=2.191703, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.041770, no_improve_count=3
+2026-12-11 15:25:09,709 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 15:25:09,849 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 15:25:11,418 [INFO] Bayesian optimization trial 36/65: {'op_max_wait_time': 2096.8787357893366, 'op_detour_time_factor': 50.87074351377584, 'const_PUDO_duration': 60.37734153892009, 'rider_decline_base': 0.09849696071229101, 'op_dispatch_delay': 60.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 15:25:11,418 [INFO] f_total evaluating: (2096.8787357893366, 50.87074351377584, 60.37734153892009, 0.09849696071229101, 60.0, 0.0)
+2026-12-11 15:25:11,418 [INFO] [31msend_instruction is being called for input tensor([[2.0969e+03, 5.0871e+01, 6.0377e+01, 9.8497e-02, 6.0000e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 15:25:11,418 [INFO] optimization_itr_11: evaluating input [2096.8787357893366, 50.87074351377584, 60.37734153892009, 0.09849696071229101, 60.0, 0.0]
+2026-12-11 15:25:13,006 [INFO] Running program for tuesday
+2026-12-11 15:54:08,350 [INFO] Running program for wednesday
+2026-12-11 16:23:05,412 [INFO] Running program for thursday
+2026-12-11 16:51:28,322 [INFO] optimization_itr_11: weekly_ES=-2.217847, pooled_tt_ES=-49.877082, ODT_err=-92.541160, eval_time_sec=5176.90
+2026-12-11 16:51:28,325 [INFO] f_total result: -2.217847 (weekly_ES=-2.217847, pooled_tt_ES=-49.877082, ODT_err=-92.541160)
+2026-12-11 16:51:28,337 [INFO] Convergence | trial=36, stage=Bayesian optimization, objective=-2.217847, energy_score=2.217847, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.067913, no_improve_count=4
+2026-12-11 16:51:28,378 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 16:51:28,545 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 16:51:30,839 [INFO] Bayesian optimization trial 37/65: {'op_max_wait_time': 2097.4791397731046, 'op_detour_time_factor': 51.303388600577584, 'const_PUDO_duration': 71.31223889972478, 'rider_decline_base': 0.11445016854189045, 'op_dispatch_delay': 90.87499193710123, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 16:51:30,839 [INFO] f_total evaluating: (2097.4791397731046, 51.303388600577584, 71.31223889972478, 0.11445016854189045, 90.87499193710123, 0.0)
+2026-12-11 16:51:30,840 [INFO] [31msend_instruction is being called for input tensor([[2.0975e+03, 5.1303e+01, 7.1312e+01, 1.1445e-01, 9.0875e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 16:51:30,840 [INFO] optimization_itr_12: evaluating input [2097.4791397731046, 51.303388600577584, 71.31223889972478, 0.11445016854189045, 90.87499193710123, 0.0]
+2026-12-11 16:51:32,417 [INFO] Running program for tuesday
+2026-12-11 17:18:57,451 [INFO] Running program for wednesday
+2026-12-11 17:46:25,179 [INFO] Running program for thursday
+2026-12-11 18:15:37,351 [INFO] optimization_itr_12: weekly_ES=-2.158528, pooled_tt_ES=-47.231609, ODT_err=-92.109157, eval_time_sec=5046.51
+2026-12-11 18:15:37,354 [INFO] f_total result: -2.158528 (weekly_ES=-2.158528, pooled_tt_ES=-47.231609, ODT_err=-92.109157)
+2026-12-11 18:15:37,366 [INFO] Convergence | trial=37, stage=Bayesian optimization, objective=-2.158528, energy_score=2.158528, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.008594, no_improve_count=5
+2026-12-11 18:15:37,408 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 18:16:30,339 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 18:16:32,655 [INFO] Bayesian optimization trial 38/65: {'op_max_wait_time': 1951.9220554568528, 'op_detour_time_factor': 44.22453509972211, 'const_PUDO_duration': 30.0, 'rider_decline_base': 0.06770919334970289, 'op_dispatch_delay': 150.21602994000517, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 18:16:32,655 [INFO] f_total evaluating: (1951.9220554568528, 44.22453509972211, 30.0, 0.06770919334970289, 150.21602994000517, 0.0)
+2026-12-11 18:16:32,655 [INFO] [31msend_instruction is being called for input tensor([[1.9519e+03, 4.4225e+01, 3.0000e+01, 6.7709e-02, 1.5022e+02, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 18:16:32,655 [INFO] optimization_itr_13: evaluating input [1951.9220554568528, 44.22453509972211, 30.0, 0.06770919334970289, 150.21602994000517, 0.0]
+2026-12-11 18:16:34,244 [INFO] Running program for tuesday
+2026-12-11 18:43:42,546 [INFO] Running program for wednesday
+2026-12-11 19:11:16,767 [INFO] Running program for thursday
+2026-12-11 19:38:35,797 [INFO] optimization_itr_13: weekly_ES=-2.639457, pooled_tt_ES=-35.456418, ODT_err=-88.833905, eval_time_sec=4923.14
+2026-12-11 19:38:35,800 [INFO] f_total result: -2.639457 (weekly_ES=-2.639457, pooled_tt_ES=-35.456418, ODT_err=-88.833905)
+2026-12-11 19:38:35,812 [INFO] Convergence | trial=38, stage=Bayesian optimization, objective=-2.639457, energy_score=2.639457, best_objective=-2.149933, best_energy_score=2.149933, improvement=-0.489524, no_improve_count=6
+2026-12-11 19:38:35,856 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 19:38:35,983 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 19:38:37,780 [INFO] Bayesian optimization trial 39/65: {'op_max_wait_time': 1700.0, 'op_detour_time_factor': 70.0, 'const_PUDO_duration': 300.0, 'rider_decline_base': 0.2, 'op_dispatch_delay': 200.0, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 19:38:37,780 [INFO] f_total evaluating: (1700.0, 70.0, 300.0, 0.2, 200.0, 0.0)
+2026-12-11 19:38:37,780 [INFO] [31msend_instruction is being called for input tensor([[1.7000e+03, 7.0000e+01, 3.0000e+02, 2.0000e-01, 2.0000e+02, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 19:38:37,780 [INFO] optimization_itr_14: evaluating input [1700.0, 70.0, 300.0, 0.2, 200.0, 0.0]
+2026-12-11 19:38:39,347 [INFO] Running program for tuesday
+2026-12-11 20:03:48,263 [INFO] Running program for wednesday
+2026-12-11 20:29:18,711 [INFO] Running program for thursday
+2026-12-11 20:55:15,694 [INFO] optimization_itr_14: weekly_ES=-4.499650, pooled_tt_ES=-123.465953, ODT_err=-127.793304, eval_time_sec=4597.91
+2026-12-11 20:55:15,697 [INFO] f_total result: -4.499650 (weekly_ES=-4.499650, pooled_tt_ES=-123.465953, ODT_err=-127.793304)
+2026-12-11 20:55:15,709 [INFO] Convergence | trial=39, stage=Bayesian optimization, objective=-4.499650, energy_score=4.499650, best_objective=-2.149933, best_energy_score=2.149933, improvement=-2.349716, no_improve_count=7
+2026-12-11 20:55:15,755 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json
+2026-12-11 20:57:33,700 [INFO] Synced completed calibration trial to /dfs6b/pub/rituns/claude/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude
+2026-12-11 20:57:36,245 [INFO] Bayesian optimization trial 40/65: {'op_max_wait_time': 2060.2551417297577, 'op_detour_time_factor': 51.07869293700077, 'const_PUDO_duration': 77.47621778296306, 'rider_decline_base': 0.10930766728154413, 'op_dispatch_delay': 85.83925924811759, 'op_dispatch_delay_offpeak': 0.0}
+2026-12-11 20:57:36,245 [INFO] f_total evaluating: (2060.2551417297577, 51.07869293700077, 77.47621778296306, 0.10930766728154413, 85.83925924811759, 0.0)
+2026-12-11 20:57:36,246 [INFO] [31msend_instruction is being called for input tensor([[2.0603e+03, 5.1079e+01, 7.7476e+01, 1.0931e-01, 8.5839e+01, 0.0000e+00]],
+       dtype=torch.float64)[0m
+2026-12-11 20:57:36,246 [INFO] optimization_itr_15: evaluating input [2060.2551417297577, 51.07869293700077, 77.47621778296306, 0.10930766728154413, 85.83925924811759, 0.0]
+2026-12-11 20:57:37,839 [INFO] Running program for tuesday
+2026-12-11 21:25:13,590 [INFO] Running program for wednesday
+2026-12-11 21:53:11,607 [INFO] Running program for thursday
+2026-12-11 22:21:53,110 [INFO] optimization_itr_15: weekly_ES=-2.147692, pooled_tt_ES=-53.334974, ODT_err=-90.576604, eval_time_sec=5056.86
+2026-12-11 22:21:53,113 [INFO] f_total result: -2.147692 (weekly_ES=-2.147692, pooled_tt_ES=-53.334974, ODT_err=-90.576604)
+2026-12-11 22:21:53,125 [INFO] Convergence | trial=40, stage=Bayesian optimization, objective=-2.147692, energy_score=2.147692, best_objective=-2.149933, best_energy_score=2.149933, improvement=0.002242, no_improve_count=8
+2026-12-11 22:21:53,171 [INFO] Saved live AxClient checkpoint to /tmp/rituns/60456102/FleetPy_calibration_sc_3/calibration_outputs/calibration_sc_3_deterministic_Dec_8th_no_tt_obj_claude/ax_client_checkpoint.json

@@ -1,0 +1,2 @@
+date,percentage_rejected,percentage_of_offer_declined_by_rider,rides_per_veh_rev_hr,wait_time_morning_peak,wait_time_evening_peak,wait_time_off_peak,cancellation_rate_percent,avg_travel_time,wait_p90_peak,peak_rejected_pct,pooled_pct
+2024-01-30,5.777777777777774,24.002772773953428,3.1078044178044175,1023.6072587906976,1203.2744206867885,859.7058883753264,7.464340086907692,777.5261625870934,1651.082163829323,6.2200956937799035,43.1910851591239

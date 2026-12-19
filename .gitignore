@@ -8,6 +8,7 @@ New folder/
 # Regenerated simulation outputs and logs
 studies/example_study/results/
 calibration_outputs/*/files_for_ODT_bins_std_cal/
+calibration_outputs/*/riders_by_seed/
 standard_bugfix.log
 output.txt
 *.log

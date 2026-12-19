@@ -1,0 +1,12 @@
+{
+  "model": "deterministic",
+  "settings": {
+    "stochastic_tt": "FALSE",
+    "column_PUDO_duration_boarding": "",
+    "column_PUDO_duration_alighting": "",
+    "max_rel_error_black_box_PUDO_duration": 0,
+    "no_show_feature": "FALSE",
+    "cancellation_model": "deterministic",
+    "deterministic_user_cancel_prob": 0.07997
+  }
+}
