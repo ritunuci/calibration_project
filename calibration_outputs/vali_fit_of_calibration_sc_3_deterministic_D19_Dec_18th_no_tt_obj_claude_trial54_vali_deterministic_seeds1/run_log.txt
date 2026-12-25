@@ -1,0 +1,20 @@
+2026-12-23 04:54:30,288 [INFO] Validation run vali_fit_of_calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude_trial54_vali_deterministic_seeds1: {"study": "calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude", "trial_number": 54, "stage": "Bayesian optimization", "calibration_energy_score": 2.301073886552185, "trials_in_log": 65, "fixed_params": {"max_cancel_decision_time": 1800.0, "no_show_wait_time": 200.0, "rider_decline_slope_per_min": 0.0075, "rider_decline_max": 1.0, "CV_group_1_peak": 0.05, "CV_group_1_offpeak": 0.05, "CV_group_2_peak": 0.05, "CV_group_2_offpeak": 0.1, "CV_group_3_peak": 0.3, "CV_group_3_offpeak": 0.2, "diffusion_wait_time_bound_lower": 1602.07, "decision_time_constant": 600.0, "decision_threshold": 100.0, "random_term_variance": 0.5}, "dates": "vali", "demand_folder": "example_network", "only": null, "seed_block": 1, "model": "deterministic", "model_settings": {"stochastic_tt": "FALSE", "column_PUDO_duration_boarding": "", "column_PUDO_duration_alighting": "", "max_rel_error_black_box_PUDO_duration": 0, "no_show_feature": "FALSE", "cancellation_model": "deterministic", "deterministic_user_cancel_prob": 0.07997, "op_plan_stops_with_const_boarding_time": 0}, "params": {"op_max_wait_time": 2005.805314934632, "op_detour_time_factor": 51.16402244628133, "const_PUDO_duration": 68.21790702929633, "rider_decline_base": 0.131683918071304, "op_dispatch_delay": 60.0, "op_dispatch_delay_offpeak": 0.0, "max_cancel_decision_time": 1800.0, "no_show_wait_time": 200.0, "rider_decline_slope_per_min": 0.0075, "rider_decline_max": 1.0, "CV_group_1_peak": 0.05, "CV_group_1_offpeak": 0.05, "CV_group_2_peak": 0.05, "CV_group_2_offpeak": 0.1, "CV_group_3_peak": 0.3, "CV_group_3_offpeak": 0.2, "diffusion_wait_time_bound_lower": 1602.07, "decision_time_constant": 600.0, "decision_threshold": 100.0, "random_term_variance": 0.5}}
+2026-12-23 04:54:32,626 [INFO] Running program for tuesday
+2026-12-23 04:54:34,674 [INFO] FleetPy seeds for 2024-01-30: [100290, 100291, 100292, 100293, 100294]
+2026-12-23 05:01:33,103 [INFO] FleetPy seeds for 2024-02-27: [100570, 100571, 100572, 100573, 100574]
+2026-12-23 05:07:58,747 [INFO] FleetPy seeds for 2024-03-26: [100850, 100851, 100852, 100853, 100854]
+2026-12-23 05:13:55,074 [INFO] FleetPy seeds for 2024-04-30: [101200, 101201, 101202, 101203, 101204]
+2026-12-23 05:19:33,700 [INFO] FleetPy seeds for 2024-05-28: [101480, 101481, 101482, 101483, 101484]
+2026-12-23 05:26:20,541 [INFO] Running program for wednesday
+2026-12-23 05:26:22,597 [INFO] FleetPy seeds for 2024-01-31: [100300, 100301, 100302, 100303, 100304]
+2026-12-23 05:33:08,834 [INFO] FleetPy seeds for 2024-02-28: [100580, 100581, 100582, 100583, 100584]
+2026-12-23 05:40:13,163 [INFO] FleetPy seeds for 2024-03-27: [100860, 100861, 100862, 100863, 100864]
+2026-12-23 05:46:06,159 [INFO] FleetPy seeds for 2024-04-24: [101140, 101141, 101142, 101143, 101144]
+2026-12-23 05:52:16,700 [INFO] FleetPy seeds for 2024-05-29: [101490, 101491, 101492, 101493, 101494]
+2026-12-23 06:00:11,747 [INFO] Running program for thursday
+2026-12-23 06:00:13,779 [INFO] FleetPy seeds for 2024-01-25: [100240, 100241, 100242, 100243, 100244]
+2026-12-23 06:06:16,957 [INFO] FleetPy seeds for 2024-02-29: [100590, 100591, 100592, 100593, 100594]
+2026-12-23 06:12:34,587 [INFO] FleetPy seeds for 2024-03-28: [100870, 100871, 100872, 100873, 100874]
+2026-12-23 06:19:27,584 [INFO] FleetPy seeds for 2024-04-25: [101150, 101151, 101152, 101153, 101154]
+2026-12-23 06:26:07,086 [INFO] FleetPy seeds for 2024-05-30: [101500, 101501, 101502, 101503, 101504]
+2026-12-23 06:33:43,112 [INFO] FleetPy input files restored

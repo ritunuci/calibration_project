@@ -1,0 +1,18 @@
+{
+  "model": "full_hazard",
+  "seed_block": 1,
+  "settings": {
+    "stochastic_tt": "TRUE",
+    "column_PUDO_duration_boarding": "actual_pudo_boarding_duration",
+    "column_PUDO_duration_alighting": "pudo_alighting_duration",
+    "max_rel_error_black_box_PUDO_duration": 65.60244936,
+    "no_show_feature": "TRUE",
+    "cancellation_model": "hazard",
+    "op_plan_stops_with_const_boarding_time": 1,
+    "hazard_p_early": 0.0333,
+    "hazard_early_mean_s": 54.6,
+    "hazard_rate_per_min": 0.00289,
+    "hazard_slope_per_min": 0.04,
+    "hazard_wait_ref_min": 15
+  }
+}

@@ -1,0 +1,20 @@
+2026-12-23 04:54:30,317 [INFO] Validation run vali_fit_of_calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude_trial54_vali_full_hazard_seeds1: {"study": "calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude", "trial_number": 54, "stage": "Bayesian optimization", "calibration_energy_score": 2.2837369946187795, "trials_in_log": 65, "fixed_params": {"max_cancel_decision_time": 1800.0, "no_show_wait_time": 200.0, "rider_decline_slope_per_min": 0.0075, "rider_decline_max": 1.0, "CV_group_1_peak": 0.05, "CV_group_1_offpeak": 0.05, "CV_group_2_peak": 0.05, "CV_group_2_offpeak": 0.1, "CV_group_3_peak": 0.3, "CV_group_3_offpeak": 0.2, "op_dispatch_delay_offpeak": 0.0, "diffusion_wait_time_bound_lower": 1602.07, "decision_time_constant": 600.0, "decision_threshold": 100.0, "random_term_variance": 0.5}, "dates": "vali", "demand_folder": "example_network", "only": null, "seed_block": 1, "model": "full_hazard", "model_settings": {"stochastic_tt": "TRUE", "column_PUDO_duration_boarding": "actual_pudo_boarding_duration", "column_PUDO_duration_alighting": "pudo_alighting_duration", "max_rel_error_black_box_PUDO_duration": 65.60244936, "no_show_feature": "TRUE", "cancellation_model": "hazard", "op_plan_stops_with_const_boarding_time": 1, "hazard_p_early": 0.0333, "hazard_early_mean_s": 54.6, "hazard_rate_per_min": 0.00289, "hazard_slope_per_min": 0.04, "hazard_wait_ref_min": 15}, "params": {"op_max_wait_time": 2049.331318216739, "op_detour_time_factor": 44.02845387739846, "const_PUDO_duration": 30.0, "rider_decline_base": 0.1140630843926008, "op_dispatch_delay": 30.0, "max_cancel_decision_time": 1800.0, "no_show_wait_time": 200.0, "rider_decline_slope_per_min": 0.0075, "rider_decline_max": 1.0, "CV_group_1_peak": 0.05, "CV_group_1_offpeak": 0.05, "CV_group_2_peak": 0.05, "CV_group_2_offpeak": 0.1, "CV_group_3_peak": 0.3, "CV_group_3_offpeak": 0.2, "op_dispatch_delay_offpeak": 0.0, "diffusion_wait_time_bound_lower": 1602.07, "decision_time_constant": 600.0, "decision_threshold": 100.0, "random_term_variance": 0.5}}
+2026-12-23 04:54:32,641 [INFO] Running program for tuesday
+2026-12-23 04:54:34,691 [INFO] FleetPy seeds for 2024-01-30: [100290, 100291, 100292, 100293, 100294]
+2026-12-23 05:02:31,944 [INFO] FleetPy seeds for 2024-02-27: [100570, 100571, 100572, 100573, 100574]
+2026-12-23 05:09:55,159 [INFO] FleetPy seeds for 2024-03-26: [100850, 100851, 100852, 100853, 100854]
+2026-12-23 05:17:08,987 [INFO] FleetPy seeds for 2024-04-30: [101200, 101201, 101202, 101203, 101204]
+2026-12-23 05:23:46,172 [INFO] FleetPy seeds for 2024-05-28: [101480, 101481, 101482, 101483, 101484]
+2026-12-23 05:31:59,014 [INFO] Running program for wednesday
+2026-12-23 05:32:01,061 [INFO] FleetPy seeds for 2024-01-31: [100300, 100301, 100302, 100303, 100304]
+2026-12-23 05:39:40,681 [INFO] FleetPy seeds for 2024-02-28: [100580, 100581, 100582, 100583, 100584]
+2026-12-23 05:47:46,883 [INFO] FleetPy seeds for 2024-03-27: [100860, 100861, 100862, 100863, 100864]
+2026-12-23 05:54:50,585 [INFO] FleetPy seeds for 2024-04-24: [101140, 101141, 101142, 101143, 101144]
+2026-12-23 06:01:44,198 [INFO] FleetPy seeds for 2024-05-29: [101490, 101491, 101492, 101493, 101494]
+2026-12-23 06:10:45,232 [INFO] Running program for thursday
+2026-12-23 06:10:47,279 [INFO] FleetPy seeds for 2024-01-25: [100240, 100241, 100242, 100243, 100244]
+2026-12-23 06:18:18,266 [INFO] FleetPy seeds for 2024-02-29: [100590, 100591, 100592, 100593, 100594]
+2026-12-23 06:26:12,257 [INFO] FleetPy seeds for 2024-03-28: [100870, 100871, 100872, 100873, 100874]
+2026-12-23 06:33:49,795 [INFO] FleetPy seeds for 2024-04-25: [101150, 101151, 101152, 101153, 101154]
+2026-12-23 06:41:01,502 [INFO] FleetPy seeds for 2024-05-30: [101500, 101501, 101502, 101503, 101504]
+2026-12-23 06:49:49,452 [INFO] FleetPy input files restored
