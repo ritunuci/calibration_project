@@ -1,6 +1,6 @@
 # Recalibrating the full model, and a hazard model for cancellations
 
-**Status, 2026-12-17: the full model is being recalibrated with the hazard model** (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`. The model code is built and checked (§5). The HPC job file is `calibration_HPC_sc_3_full_hazard_tmpdir.sub` (§4.6); the job is not launched yet.
+**Status, 2026-12-24: recalibrations and validation done; no difference** between the full model (with the hazard model) and the deterministic model, by the 10-KPI rule and by the bin test (§6; [findings.md](findings.md) §12). Both D19 studies ran all 65 trials. Background: on 2026-12-17 the full model was to be recalibrated with the hazard model (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`; the model code was built and checked first (§5).
 
 **2026-12-18: restart with D19** (user decision). The simulated wait KPIs now end at the end of the rider's own boarding stop, cut to the minute, as the real pickup stamps do (D19 in `docs/plan.md`). The study launched from `236c9e3` (`calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude`) used the old rule and is replaced by `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude`. The deterministic model is recalibrated with D19 as well, so that the two stay comparable: `calibration_HPC_sc_3_deterministic_D19_tmpdir.sub`, study `calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude` (same free parameters and bounds as the Dec 8th deterministic study, but seed block 1 as in the full_hazard study). Both jobs run from the same clone.
 
@@ -220,11 +220,11 @@ Fixed: the off-peak delay at 0 s, and the decline slope, the CVs and the no-show
 Each date gets its own five seeds (`--seed-block`, `fleetpy_seeds.py`), because with the seeds 42-46 on every date one lucky seed moves all dates together (findings §8). The calibration uses block 1 on the 48 calibration dates. The scores are therefore not directly comparable with the earlier calibrations. The default is still block 0 (42-46 on every date), so old runs can be repeated.
 
 ### 4.6 Launch, validation and checks
-1. **Calibration (HPC):** `--model full_hazard --seed-block 1`, a new study folder, the same 48 dates × 5 seeds, 10 KPIs, 25 Sobol + 40 BO trials. At Phase 6's speed (about 6,800 s per trial) that is about 5 days. Job file `calibration_HPC_sc_3_full_hazard_tmpdir.sub`: study `calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude` in a separate clone (`/dfs6b/pub/rituns/claude/FleetPy_hazard_sc_3`, demand folders swapped so `example_network` holds the 48 calibration dates; the job checks this), job name `sc_3_haz`, logs `slurm-sc3-haz-<job id>.out/.err`, 12-day limit.
-2. **Validation:** the top 3 trials on the 15 validation dates against full 65 / 43 / 47 and det 40 / 32 / 37 with the same new seeds and the agreed decision rule. Full 43 and 47 and det 32 and 37 have no runs with new seeds yet. The deterministic model is not recalibrated; it stays the benchmark.
-3. **Realism:** cancel timing (`cancel_timing.py`), wait response (`cancel_vs_wait.py`) and the share of waits over 2100 s.
-4. **Best trial again with** the wait effect at 2 % (`--set hazard_slope_per_min=0.02`, with the rate raised to 0.341 % per minute to keep the cancelled share), and with the planned pickup at 52 s.
-5. If the cancelled percentage is clearly off, rescale only `hazard_rate_per_min` and repeat the validation.
+1. **Calibration (HPC):** (*replaced 2026-12-18 by the D19 study `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude`, see the top; done, §6*) `--model full_hazard --seed-block 1`, a new study folder, the same 48 dates × 5 seeds, 10 KPIs, 25 Sobol + 40 BO trials. At Phase 6's speed (about 6,800 s per trial) that is about 5 days. Job file `calibration_HPC_sc_3_full_hazard_tmpdir.sub`: study `calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude` in a separate clone (`/dfs6b/pub/rituns/claude/FleetPy_hazard_sc_3`, demand folders swapped so `example_network` holds the 48 calibration dates; the job checks this), job name `sc_3_haz`, logs `slurm-sc3-haz-<job id>.out/.err`, 12-day limit.
+2. **Validation:** the top 3 trials on the 15 validation dates with the same new seeds and the agreed decision rule. *Changed 2026-12-18:* the deterministic model was recalibrated with D19 too (see the top), so the benchmark is its top 3 (det 54 / 60 / 65), not det 40 / 32 / 37. **Done 2026-12-24** (§6).
+3. **Realism:** cancel timing (`cancel_timing.py`), wait response (`cancel_vs_wait.py`) and the share of waits over 2100 s. **Done** (§6).
+4. **Best trial again with** the wait effect at 2 % (`--set hazard_slope_per_min=0.02`, with the rate raised to 0.341 % per minute to keep the cancelled share), and with the planned pickup at 52 s. Not run.
+5. If the cancelled percentage is clearly off, rescale only `hazard_rate_per_min` and repeat the validation. Not needed: the cancelled % is 0.5–0.6 points low (tolerance 2), and the full model's cancelled error in the bin test is 0.6–1.0 points (§6).
 
 Not in the model: the jump in cancellations in the last half hour before closing ([real_cancellations.md](../../real_cancellations.md)). It is worth about 0.3 points of the cancellation KPI, whose tolerance is 2 points.
 
@@ -245,3 +245,38 @@ Run 2026-12-17 in copies of the repo; the repo's input files are unchanged (md5)
 | `hazard_fit.py` | reproduces 3.33 %, 54.6 s and 0.383 % per minute |
 
 The regression runs cover two dates, not all 15.
+
+## 6. Results (2026-12-24)
+
+Details in [findings.md](findings.md) §12 and [bin_test.md](bin_test.md) §6.2.
+
+**Calibration.** Both D19 studies ran all 65 trials (25 Sobol + 40 BO) without failed dates. The full model took 6,344 s per trial, the deterministic model 5,357 s.
+
+| | Top 3 by calibration score | Scores |
+|---|---|---|
+| Full hazard | 54, 63, 42 | 2.284, 2.285, 2.302 |
+| Deterministic | 54, 60, 65 | 2.301, 2.349, 2.363 |
+
+- **Full hazard:** `const_PUDO_duration` and the peak delay are both at their 30 s lower bound in all of the 8 best trials. `op_max_wait_time` is 2015–2092 s, the detour factor 44–46 and the decline base 0.106–0.125.
+- **Deterministic:** the peak delay is at its 60 s lower bound in the 7 best trials, the off-peak delay is at 0 in 6 of them, and the stop time is 57–71 s.
+
+**Validation** (15 validation dates × 5 seeds, seed block 1):
+- 10-KPI scores: full hazard 1.950 / 2.116 / 1.913; deterministic 2.124 / 1.983 / 2.111.
+- Mean of the 3 against the mean of the 3: full − deterministic −0.08 ± 0.12 (0.7 SE), the full model better on 9 of 15 dates → **no difference**. Without the cancellation KPI: −0.05 ± 0.12 → no difference.
+- All three rank pairs: no difference (1.0, 1.8 and 1.1 SE).
+- Bin test: −0.11 ± 0.09 (1.2 SE) → **no difference**. Without cancelled %: −0.03 ± 0.14.
+
+**Hazard model checks** (seed 42, against the targets of §3.1 and §3.6):
+
+| Check | Target (real) | Full hazard 54 / 63 / 42 |
+|---|---|---|
+| Odds ratio per +5 min | 1.29 (1.18–1.40) | 1.22 / 1.29 / 1.22 |
+| Cancelled at a 5–10 min stand-in wait | 6.2 % | 7.1 / 6.2 / 6.3 % |
+| Within 60 s | 40 % | 31 / 28 / 32 % |
+| Median time to cancel | 180 s | 230 / 290 / 260 s |
+| Cancelled %, bias over the 15 dates | 0 | −0.60 / −0.59 / −0.50 points |
+| Served waits over 2100 s (all seeds) | 2.1 % | 1.1 / 1.1 / 1.5 % |
+
+The wait response is now inside the real interval in all three trials. In the T-h tests of §4.3 it was 1.20–1.23. The early share stays below the real one.
+
+**For the comparison:** the full model's lead in both tests comes from cancellations; without that KPI the models are level. The two models' peak-delay bounds differ (30 against 60 s), and both sit at their floor.

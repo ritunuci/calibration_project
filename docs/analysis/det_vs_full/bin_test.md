@@ -1,6 +1,6 @@
 # Bin test: full against deterministic model, within origin-destination-period bins
 
-**Status, 2026-12-18:** design fixed (user decisions of 2026-12-18), script `bin_test.py` written and run on the debug pair det 40 / full 65 (§6.1: no difference beyond 2 SE; both models miss in the same bins). The verdict waits for the best trials of the two D19 recalibrations.
+**Status, 2026-12-24: verdict: no difference** (§6.2). On the top 3 trials of the two D19 recalibrations (full hazard 54 / 63 / 42, deterministic 54 / 60 / 65), the full model's mean composite is lower by 0.11 ± 0.09 (1.2 SE), short of the 2 SE the rule needs. Both models miss in the same bins, by about the same amounts. Design fixed 2026-12-18 (user decisions); debug pair det 40 / full 65 in §6.1.
 
 The 10-KPI score compares whole days. This test asks whether the full model reproduces the KPIs **within groups of trips**, split by where they start, where they end and whether they are requested at peak, better than the deterministic model does. Ride time is included.
 
@@ -55,14 +55,14 @@ For each run, bin b and KPI k:
 ## 4. Decision rule (fixed before any result)
 
 - **Main test:** the mean composite of the full trials against the mean of the deterministic trials. One model is better if its mean is lower by more than 2 SE, the SE from the same date bootstrap. Otherwise: no difference.
-- Also reported: the rank pairs (full 43 – det 40, full 65 – det 32, full 47 – det 37), each KPI's error, and each bin's gap with its SE.
+- Also reported: the rank pairs (by calibration score: first with first, second with second, third with third), each KPI's error, and each bin's gap with its SE. For the old trials these were full 43 – det 40, full 65 – det 32 and full 47 – det 37; for the D19 trials, used in the verdict, they are full 54 – det 54, full 63 – det 60 and full 42 – det 65.
 - The 10-KPI rule's second condition (wins on at least 8 of 15 dates) is not used: one date has only about 3–80 trips per bin.
 
 ## 5. Runs
 
 - Debug pair, now: det 40 and full 65 on the 15 validation dates, new seeds (seed block 1), with the D19 code.
 - Then the remaining four trials (det 32, det 37, full 43, full 47), the same way, for the main test on the current trials.
-- Later: the best trials of the hazard recalibration and of the deterministic recalibration, both run with D19.
+- Later: the best trials of the hazard recalibration and of the deterministic recalibration, both run with D19. **Done 2026-12-24** (§6.2). The four old trials were not run (§6.1).
 
 Usage: `python docs/analysis/det_vs_full/bin_test.py full:full65=<run folder> det:det40=<run folder> [--out <folder>]`.
 
@@ -97,6 +97,64 @@ Runs: the 15 validation dates × 5 new seeds (seed block 1), with the D19 code. 
 The remaining four old trials (det 32 and 37, full 43 and 47) were not run: they were tuned under the old wait rule as well, so the main test waits for the recalibrated trials.
 
 Per-bin table (gaps and SEs, every KPI): written by `bin_test.py --out`; for this run in the session scratchpad (`bin_test_out/bin_test_3x3.csv`), not kept in the repo.
+
+### 6.2 Verdict: the D19 recalibrations (2026-12-24)
+
+**Runs.** The top 3 trials by calibration score of each D19 study, each run on the 15 validation dates × 5 seeds (seed block 1) with `vali_script_sc_3.py --seed-block 1`:
+- Full hazard 54, 63 and 42, from `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude`.
+- Deterministic 54, 60 and 65, from `calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude`.
+
+Run folders: `calibration_outputs/vali_fit_of_<study>_trial<N>_vali_<model>_seeds1`, with the rider records in `riders_by_seed/` (75 files each; not in git). Each run has 34,490 simulated requests (6,898 a seed) against 6,899 real. Bootstrap: 1,000 draws over the dates. The 10-KPI results and the calibration are in [findings.md](findings.md) §12.
+
+**Error per KPI** (trip-weighted, noise-corrected), in the KPI's unit and, in brackets, in tolerance units:
+
+| KPI | Full 54 | Full 63 | Full 42 | Det 54 | Det 60 | Det 65 | Tolerance |
+|---|---|---|---|---|---|---|---|
+| Rejected % | 1.6 (0.79) | 1.4 (0.68) | 1.2 (0.61) | 1.0 (0.49) | 1.1 (0.56) | 1.1 (0.54) | 2 |
+| Declined % | 6.1 (2.02) | 6.2 (2.07) | 5.8 (1.95) | 6.4 (2.12) | 6.5 (2.16) | 6.3 (2.09) | 3 |
+| Cancelled % | 0.9 (0.45) | 1.0 (0.48) | 0.6 (0.29) | 1.8 (0.92) | 1.6 (0.78) | 1.5 (0.73) | 2 |
+| Mean wait | 116 s (1.29) | 110 s (1.22) | 113 s (1.25) | 108 s (1.20) | 107 s (1.19) | 111 s (1.23) | 90 s |
+| Mean ride | 33 s (0.55) | 31 s (0.52) | 34 s (0.57) | 35 s (0.57) | 32 s (0.54) | 36 s (0.59) | 60 s |
+| Ride SD | 21 s (0.35) | 22 s (0.36) | 23 s (0.39) | 22 s (0.36) | 25 s (0.41) | 22 s (0.37) | 60 s |
+
+**Composite** (mean of (error ÷ tolerance)²; full − det, so a negative value means the full model is closer):
+
+| | Full 54 / 63 / 42 | Det 54 / 60 / 65 | Mean of full − mean of det | Pairs 54–54, 63–60, 42–65 |
+|---|---|---|---|---|
+| **All 6 KPIs** | 1.170 / 1.145 / 1.047 | 1.243 / 1.241 / 1.202 | **−0.108 ± 0.093 (1.2 SE)** | −0.07 ± 0.12, −0.10 ± 0.10, −0.16 ± 0.14 |
+| Without cancelled % | 1.363 / 1.328 / 1.240 | 1.324 / 1.366 / 1.337 | −0.032 ± 0.140 (0.2 SE) | +0.04 ± 0.18, −0.04 ± 0.13, −0.10 ± 0.19 |
+
+**Verdict (decision rule of §4): no difference.** The full model's mean is lower, but by 1.2 SE, not 2. No rank pair differs by more than 1.1 SE. Without the cancellation KPI the two models are level (0.2 SE).
+
+**The full model's lead comes from cancellations alone.** It is closer on cancelled % in all three pairs: an error of 0.6–1.0 points against 1.5–1.8. Most of this lead comes from one bin, the largest (west → west at peak, 1→2). There the coin cancels 3.2–3.9 points too few riders, and the hazard model 1.4–1.8 (SE 0.6–0.8). On the other KPIs the two models are level, apart from small edges: the deterministic model is closer on rejected % (1.0–1.1 against 1.2–1.6 points), and the full model on declined % (5.8–6.2 against 6.3–6.5).
+
+**Where both models miss** (sim − real, the range over the six runs; bin labels as in the output: origin 1 = west, 0 = middle, 2 = east; destination 2 = west, 0 = middle, 1 = east). These misses are the same in the two models, to within the noise, and the same as in the debug pair (§6.1):
+
+- **Waits: too short from the east, too long from the west.**
+  - East → middle (2→0): −447 to −507 s at peak, −227 to −276 s off-peak.
+  - East → east (2→1): −259 to −318 s at peak, −372 to −403 s off-peak.
+  - East → west (2→2): −282 to −341 s at peak, −199 to −241 s off-peak.
+  - West → east off-peak (1→1): −114 to −155 s.
+  - West → west, the largest flow: +60 to +96 s at peak and +61 to +85 s off-peak.
+- **Declines: too few from or towards the east, too many on west → west.**
+  - East → east (2→1): −14 to −16 points at peak, −20 to −21 off-peak.
+  - Middle → east (0→1): −11 to −16 at peak, −11 to −15 off-peak.
+  - West → east off-peak (1→1): −10 to −13.
+  - West → west: +4 to +7 in both periods (full 4.3–5.3 at peak, det 6.0–6.9).
+
+  Declined % stays the largest error of every run (about 2 tolerance units). The decline model has only a base and a slope on the offered wait, so it cannot produce the much higher real decline rates towards the east (30–40 %, against about 18–21 % on west → west).
+- **Rides from the east: too short, with too little spread.**
+  - East → east (2→1): −120 to −133 s at peak, −174 to −183 s off-peak; ride SD −77 to −85 s off-peak.
+  - East → middle (2→0): −99 to −147 s.
+  - Middle → east at peak (0→1): −100 to −121 s.
+- **Rejections: too few in the small bins.**
+  - Middle → east at peak (0→1): −4 to −5 points.
+  - East → east, east → middle and west → east off-peak: −3 to −8 points.
+  - West → west at peak: +0.7 to +2.5.
+
+**Compared with the debug pair** (old trials full 65 and det 40: 1.320 and 1.357), both models are closer to real. The full model gained mostly on cancellations (an error of 2.2 → 0.6–1.0 points; the hazard model replaced the diffusion model). The deterministic model gained mostly on the waits (129 → 107–111 s).
+
+Usage for this run: `python docs/analysis/det_vs_full/bin_test.py full:full54=<run> full:full63=<run> full:full42=<run> det:det54=<run> det:det60=<run> det:det65=<run> --out <folder>`. The per-bin table was written to the session scratchpad (not kept in the repo); the rider records are in the run folders, so it can be regenerated.
 
 ## Appendix: the merged 6×6 alternative (kept for later)
 
