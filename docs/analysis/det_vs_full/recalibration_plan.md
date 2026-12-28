@@ -1,6 +1,6 @@
 # Recalibrating the full model, and a hazard model for cancellations
 
-**Status, 2026-12-24: recalibrations and validation done; no difference** between the full model (with the hazard model) and the deterministic model, by the 10-KPI rule and by the bin test (§6; [findings.md](findings.md) §12). Both D19 studies ran all 65 trials. Background: on 2026-12-17 the full model was to be recalibrated with the hazard model (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`; the model code was built and checked first (§5).
+**Status, 2026-12-24: recalibrations and validation done; no difference** between the full model (with the hazard model) and the deterministic model, by the 10-KPI rule and by the bin test (§6; [findings.md](findings.md) §12). Both D19 studies ran all 65 trials. §7 keeps an option to improve the hazard model's timing for a later recalibration (2026-12-28, not decided). Background: on 2026-12-17 the full model was to be recalibrated with the hazard model (user decision), on the branch `hazard-recalibration`, which starts from `deterministic-model`; the model code was built and checked first (§5).
 
 **2026-12-18: restart with D19** (user decision). The simulated wait KPIs now end at the end of the rider's own boarding stop, cut to the minute, as the real pickup stamps do (D19 in `docs/plan.md`). The study launched from `236c9e3` (`calibration_sc_3_full_hazard_Dec_17th_no_tt_obj_claude`) used the old rule and is replaced by `calibration_sc_3_full_hazard_D19_Dec_18th_no_tt_obj_claude`. The deterministic model is recalibrated with D19 as well, so that the two stay comparable: `calibration_HPC_sc_3_deterministic_D19_tmpdir.sub`, study `calibration_sc_3_deterministic_D19_Dec_18th_no_tt_obj_claude` (same free parameters and bounds as the Dec 8th deterministic study, but seed block 1 as in the full_hazard study). Both jobs run from the same clone.
 
@@ -272,11 +272,38 @@ Details in [findings.md](findings.md) §12 and [bin_test.md](bin_test.md) §6.2.
 |---|---|---|
 | Odds ratio per +5 min | 1.29 (1.18–1.40) | 1.22 / 1.29 / 1.22 |
 | Cancelled at a 5–10 min stand-in wait | 6.2 % | 7.1 / 6.2 / 6.3 % |
-| Within 60 s | 40 % | 31 / 28 / 32 % |
+| Within 60 s, measured like the real data (all 5 seeds; corrected 2026-12-28, see below) | 40 % | 35 / 35 / 34 % |
 | Median time to cancel | 180 s | 230 / 290 / 260 s |
 | Cancelled %, bias over the 15 dates | 0 | −0.60 / −0.59 / −0.50 points |
 | Served waits over 2100 s (all seeds) | 2.1 % | 1.1 / 1.1 / 1.5 % |
 
-The wait response is now inside the real interval in all three trials. In the T-h tests of §4.3 it was 1.20–1.23. The early share stays below the real one.
+The wait response is now inside the real interval in all three trials. In the T-h tests of §4.3 it was 1.20–1.23.
+
+The early share is slightly below the real one. This table first gave 31 / 28 / 32 % (seed 42, exact simulated times). Those exact times are not comparable with the real stamps, which are cut to the minute; findings §12 explains how they are compared. The model's values were fitted on the calibration dates, where the real share is 36 %.
 
 **For the comparison:** the full model's lead in both tests comes from cancellations; without that KPI the models are level. The two models' peak-delay bounds differ (30 against 60 s), and both sit at their floor.
+
+## 7. Option for a later recalibration: the hazard model's time profile (2026-12-28, not decided)
+
+Kept here for when the full model is recalibrated again. The user will decide then whether to do it.
+
+**What is wrong** (details: [findings.md](findings.md) §12, "When the full model cancels too late"):
+- **The rate's shape over time.** The real cancellation rate falls with time waited: about 0.6 % per minute at 2–4 minutes, about 0.3 % at 10–29 minutes, then higher again after 30 minutes. The model's rate rises over the same span, from 0.3 % to 0.45–0.51 %, because the 4 % wait effect raises the rate of the long waiters who are still waiting late. The model therefore has 4–5 cancellations a day too few in the first 10 minutes and 1.6–2.4 too many after 10 minutes. The net is −2.2 to −2.7 a day, the −0.5 to −0.6 points of cancelled % in §6.
+- **No reaction to the wait at booking.** Real riders cancel within 1 minute more often when the wait is long: 2.5 % at a 5–10 min stand-in wait against 3.7–4.0 % at 15–30 minutes. The model's early share is a fixed 3.33 %.
+- **Not to blame:** how long riders wait. Up to 30 minutes, the number of riders still waiting is between 5 % below and 13 % above the real one, and the wait response of the later cancellations matches as well.
+
+**Possible model** (it keeps the requirement that riders react to their expected wait):
+1. **Early part:** the early share depends on the expected wait offered at booking, W0: p_early(W0) = p0 · exp(c · (W0 − 15)). This is close to the at-booking idea of §3.2.
+2. **Waiting part:** a base rate that is piecewise constant in time since the request (for example 2–9, 10–29 and 30+ minutes), times a wait effect. Two choices for the wait effect, to be compared in the fit and the tests:
+   - **(a)** on the expected wait W, as now: exp(b · (W − 15)) with a smaller b;
+   - **(b)** on the change of the expected wait since booking: exp(b · (W − W0)). Riders then react to a worse ETA, but a long wait they already accepted does not keep raising their rate.
+
+**Steps (each needs the user's go-ahead):**
+1. **Fit.** Extend `hazard_fit.py`: the early share depends on the stand-in wait, and the base rate is piecewise in time waited. It keeps the minute weights already in the likelihood. Fit on the 48 calibration dates; check on the 219 other dates. The stand-in is the neighbours' median wait, not the rider's own offered wait, so the wait effects come out too weak (the same caveat as for b in §4.2).
+2. **Code.** `_check_request_cancellations_hazard_model` in `src/FleetSimulationBase.py`: p_early from the expected wait at the first check, and the piecewise base rate. This needs new scenario parameters next to the `G_HAZARD_*` ones. The new code is a new model variant; `full_hazard` stays as it is, so the D19 runs can be reproduced.
+3. **Tests**, local, in scratchpad copies: full hazard 54's settings, the 15 validation dates × 5 seeds (seed block 1), against the D19 full hazard 54 run. Checks: the life table and the within-60 s share, measured like the real data (`cancel_timing.py --seeds all --life`); the reaction at booking (`early_by_wait.py`); the odds ratio; the cancelled-% bias; the 10-KPI score; the bin test.
+4. **Recalibration** on the HPC, if the tests show a gain.
+
+**Expected gain on the score: small.** The cancelled-% bias is 0.5 points against a tolerance of 2. The case for it is realism when waits change (fleet size, demand or dispatch scenarios), where the timing and the reaction at booking decide how many riders cancel.
+
+**Scripts for the analysis and the tests:** `cancel_timing.py --seeds all --life <runs>` (timing measured like the real data, life table, cancellations per day) and `early_by_wait.py <runs>` (the reaction at booking). Simulated times have to be spread over their minute before they are compared with the real stamps: a real request falls at an unknown second within its minute, while the simulated requests sit on whole minutes. `cancel_timing.py` does this in its rows marked "like real" and in the life table.

@@ -804,19 +804,61 @@ Bias (sim − real, mean over the 15 dates):
 |---|---|---|---|
 | Cancellations | 420 / 449 / 427 | 403 / 403 / 426 | 466 |
 | Median time to cancel | 230 / 290 / 260 s | 400 / 423 / 407 s | 180 s |
-| Within 60 s | 31 / 28 / 32 % | 2 / 4 / 4 % | 40 % |
-| Within 600 s | 68 / 68 / 67 % | 72 / 71 / 73 % | 78 % |
+| Within 60 s (exact simulated times) | 31 / 28 / 32 % | 2 / 4 / 4 % | 40 % |
+| Within 60 s, measured like the real data (all 5 seeds) | 35 / 35 / 34 % | | 40 % |
+| Within 600 s (exact simulated times) | 68 / 68 / 67 % | 72 / 71 / 73 % | 78 % |
+| Within 600 s, measured like the real data (all 5 seeds) | 68 / 71 / 69 % | | 78 % |
 | Within 1200 s | 87 / 87 / 88 % | 100 % | 92 % |
 | Largest gap to real in the timing bands, points | 10 / 12 / 11 | 38 / 36 / 36 | |
 | Rider-hours waiting before cancelling | 55 / 61 / 56 | 50 / 50 / 52 | 51 |
 | Odds ratio of cancelling per +5 min of stand-in wait | 1.22 / 1.29 / 1.22 | 0.89 / 0.91 / 0.94 | 1.29 (1.18–1.40) |
 | Cancelled at a stand-in wait of 5–10 min | 7.1 / 6.2 / 6.3 % | 9.2 / 8.3 / 9.8 % | 6.2 % |
 
-Scripts: `cancel_timing.py` and `cancel_vs_wait.py`. The odds ratios are without date fixed effects, as in recalibration_plan.md §4.3. With date fixed effects they are full 1.20 / 1.28 / 1.17, deterministic 0.86 / 0.89 / 0.91 and real 1.29 (1.17–1.42).
+Scripts: `cancel_timing.py` and `cancel_vs_wait.py`; the rows measured like the real data from `cancel_timing.py --seeds all`. The odds ratios are without date fixed effects, as in recalibration_plan.md §4.3. With date fixed effects they are full 1.20 / 1.28 / 1.17, deterministic 0.86 / 0.89 / 0.91 and real 1.29 (1.17–1.42).
 
 - **The hazard model reproduces the real wait response.** The odds ratio of all three full trials lies inside the real 95 % interval. The coin has no wait response (below 1).
-- **Its timing is much closer to real:** the largest gap is 10–12 points against the coin's 36–38. The early share is too low (28–32 % within 60 s against 40 %), and the tail too long.
-- Recalibration_plan.md §3.1 set the targets for the hazard model: a baseline, a gentle response to the wait, and realistic timing. It meets the first two. Its timing is much closer than either earlier model's, but the early share is still low.
+- **Its timing is much closer to real:** the largest gap is 10–12 points against the coin's 36–38.
+- **The early share is only slightly low once it is measured the same way** (corrected 2026-12-28; this note first gave 28–32 % against 40 %).
+  - The real request and cancellation stamps are cut to the minute, and a real request falls at an unknown second within its minute. The simulated requests sit on whole minutes and the simulated cancel times are exact.
+  - Measured like the real data (each simulated time spread over its minute, as in `hazard_fit.py`), 34–35 % of the full model's cancellations come within 60 s, against 40 % real.
+  - The model's values were fitted on the 48 calibration dates, where the real share is 36 %. The validation dates have more early cancellations (40 %).
+  - The tail is too long: 68–71 % within 600 s against 78 %. The next paragraph shows why.
+- Recalibration_plan.md §3.1 set the targets for the hazard model: a baseline, a gentle response to the wait, and realistic timing. It meets the first two. Its timing is close, but too few riders cancel in the first 10 minutes and too many after.
+
+**When the full model cancels too late** (2026-12-28; the three full trials, all 5 seeds, against the real data of the 15 validation dates and the 48 calibration dates). This is a life table: riders who accepted an offer and are still waiting, by minute since the request, and the share of them who cancel in that minute. Waiting ends at the cancellation, the pickup (simulated: vehicle arrival, where the model stops the risk; real: `ACTUAL_PICKUP_TIME`) or the no-show. The simulated times are measured like the real ones, as above.
+
+| Minutes waited | Real rate, 48 calibration dates (%/min) | Real rate, 15 validation dates | Full 54 / 63 / 42 | Simulated ÷ real riders still waiting (validation dates) |
+|---|---|---|---|---|
+| 0 | 1.39 | 1.54 | 1.16 / 1.24 / 1.20 | 1.00 |
+| 1 | 2.01 | 2.20 | 1.79 / 1.76 / 1.72 | 1.00 |
+| 2–4 | 0.57 | 0.64 | 0.54 / 0.57 / 0.52 | 0.97–0.98 |
+| 5–9 | 0.43 | 0.39 | 0.30 / 0.36 / 0.35 | 0.95–0.96 |
+| 10–14 | 0.34 | 0.28 | 0.33 / 0.37 / 0.35 | 0.97–1.00 |
+| 15–19 | 0.34 | 0.36 | 0.45 / 0.38 / 0.45 | 1.01–1.06 |
+| 20–29 | 0.28 | 0.27 | 0.51 / 0.45 / 0.47 | 1.05–1.13 |
+| 30–44 | 0.77 | 0.67 | 0.46 / 0.65 / 0.47 | 0.66–0.81 |
+
+Standard errors of the real rates: 0.03–0.11 points on the calibration dates, 0.04–0.21 on the validation dates. The 219 other dates have the same shape.
+
+Cancellations per day:
+
+| | Minutes 0–1 | Minutes 2–9 | 10 minutes and later | Total |
+|---|---|---|---|---|
+| Real | 12.3 | 11.3 | 7.3 | 30.9 |
+| Full 54 / 63 / 42 | 9.7 / 9.9 / 9.7 | 8.9 / 9.8 / 9.3 | 9.6 / 8.9 / 9.7 | 28.2 / 28.5 / 28.7 |
+
+- **Not because riders wait longer in the model.** The number of riders still waiting matches the real one to within 5 % in every band up to 15 minutes, and is 1–13 % above it at 15–29 minutes. The model has fewer riders who wait 30 minutes or more. At the real rates, the model's waiting riders would cancel 30.0–30.7 times a day, and 4.4–4.8 times a day at 15 minutes and later (real 4.7; model 5.6–6.5).
+- **The rate has the wrong shape over time.**
+  - The real rate falls with time waited, from about 0.6 % per minute at 2–4 minutes to about 0.3 % at 10–29 minutes. It rises again after 30 minutes, where few riders are left.
+  - The model's rate rises with time waited, from about 0.3 % at 5–9 minutes to 0.45–0.51 % at 20–29 minutes.
+  - The rise comes from the wait effect. Riders still waiting late are mostly those with long waits (median 15 minutes among riders still waiting at 2 minutes, 26 minutes at 20 minutes). At 4 % per minute their rate is 0.42–0.47 % instead of the 0.289 % at the 15 min reference.
+- **The level gap is in the first 10 minutes.** The model has 4–5 cancellations a day too few there, partly offset by 1.6–2.4 too many after 10 minutes. The net gap is −2.2 to −2.7 a day, the −0.5 to −0.6 points of cancelled % in the bias table.
+- **Real riders also react to the wait at booking; the model's riders don't.**
+  - Share of accepted riders who cancel within 1 minute, by stand-in wait: real 2.5 % at 5–10 minutes against 3.7–4.0 % at 15–30 minutes (63 study dates; 1.9 against 2.8–2.9 % on the 219 other dates). The full model's share is flat at about 2.5–3.5 % from 5 to 30 minutes (full 54 and 42), because its early share is a fixed 3.33 %.
+  - Later cancellations respond to the stand-in wait the same way in the model and the data: 3.2–3.3 % at 5–10 minutes rising to 9.4 % real and 9.8–10.3 % in the model at 25–30 minutes.
+- **What would change it (not done).** Make the early share rise with the offered wait at booking (as sketched in recalibration_plan.md §3: 3 % plus a little per minute of wait), and let the waiting rate fall with time waited, keeping a wait effect. This would mean refitting with `hazard_fit.py` on the 48 calibration dates. The gain on the score would be small: the cancelled-% bias is 0.5 points against a tolerance of 2.
+
+Scripts: `cancel_timing.py --seeds all --life <runs>` (the life table and the cancellations per day) and `early_by_wait.py <runs>` (early and later cancellations by stand-in wait). Both read the run folders' `riders_by_seed/` and the raw request file.
 
 **Long served waits** (all seeds; waits as in the bin test):
 
