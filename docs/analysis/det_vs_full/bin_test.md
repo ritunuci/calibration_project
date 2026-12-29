@@ -154,7 +154,7 @@ Run folders: `calibration_outputs/vali_fit_of_<study>_trial<N>_vali_<model>_seed
 
 **Compared with the debug pair** (old trials full 65 and det 40: 1.320 and 1.357), both models are closer to real. The full model gained mostly on cancellations (an error of 2.2 → 0.6–1.0 points; the hazard model replaced the diffusion model). The deterministic model gained mostly on the waits (129 → 107–111 s).
 
-Usage for this run: `python docs/analysis/det_vs_full/bin_test.py full:full54=<run> full:full63=<run> full:full42=<run> det:det54=<run> det:det60=<run> det:det65=<run> --out <folder>`. The per-bin table was written to the session scratchpad (not kept in the repo); the rider records are in the run folders, so it can be regenerated.
+Usage for this run: `python docs/analysis/det_vs_full/bin_test.py full:full54=<run> full:full63=<run> full:full42=<run> det:det54=<run> det:det60=<run> det:det65=<run> --out <folder>`. The per-bin table is [tables/bin_test_3x3_D19.csv](tables/bin_test_3x3_D19.csv) (regenerated 2026-12-29, the same results as above): one row per bin and KPI, with the real denominator (`real_n`), the real value and, for each run, sim − real (`<run>_gap`) and its SE (`<run>_se`); the waits and rides in seconds, the others in points.
 
 ## Appendix: the merged 6×6 alternative (kept for later)
 

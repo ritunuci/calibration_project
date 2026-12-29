@@ -893,6 +893,13 @@ Both models still lack the real tail beyond 35–40 min (§11). The full model, 
   - `--no-offset` cuts without it, as the D19 wait KPIs do. The verdict is the same either way (+2.5 ± 3.0 s); the waits' level differs (below).
 - Decision rule, verdict measure and supporting measures as in §11. The hourly and day-to-day measures are unchanged.
 
+**Tables** (`within_day.py --out`, with the like-real offset; regenerated 2026-12-29, the same results as below):
+- [tables/within_day_D19_per_date.csv](tables/within_day_D19_per_date.csv): every measure for each run, seed and date (6 runs × 5 seeds × 15 dates). W1 distances and differences in seconds, shares in % and gaps in points; `wait_shape` is the verdict measure.
+- [tables/within_day_D19_noise_floor.csv](tables/within_day_D19_noise_floor.csv): the noise floor, per run and date (mean over the 10 pairs of seeds).
+- [tables/within_day_D19_real.csv](tables/within_day_D19_real.csv): the real values per date (shares of waits above 20 / 30 / 35 min, lag-1 correlation, SDs).
+
+The rider-level files the script also writes are not kept (about 14 MB); they can be regenerated from the run folders.
+
 **Verdict: no difference.** Shape-only W1 of served waits, in seconds (lower = closer to real):
 
 | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 | Mean of full − mean of det | Full closer on | Verdict |
@@ -975,4 +982,4 @@ The second reading seems the more likely one: FleetPy assigns and routes from th
 
 Whether to change D19 (add the random second, or compare the exact simulated waits) is not decided.
 
-Script: `within_day.py` (D19 mode, `d19:<run>`; `--no-offset` for the D19 cut). Per-date tables: session scratchpad, not in the repo.
+Script: `within_day.py` (D19 mode, `d19:<run>`; `--no-offset` for the D19 cut). Per-date tables: [tables/](tables/) (see the start of §13).
