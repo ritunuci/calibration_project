@@ -983,3 +983,91 @@ The second reading seems the more likely one: FleetPy assigns and routes from th
 Whether to change D19 (add the random second, or compare the exact simulated waits) is not decided.
 
 Script: `within_day.py` (D19 mode, `d19:<run>`; `--no-offset` for the D19 cut). Per-date tables: [tables/](tables/) (see the start of §13).
+
+
+## 14. Delay propagation: does a delay carry over the way it does in the real service? (2026-12-29)
+
+**Question.** The real data has no promised pickup time, so lateness against a plan cannot be measured. It does have each trip's vehicle (`VEHICLE_ID`, hashed, all completed trips) and how long the van stood at the stop before the rider boarded (`van_wait_time`, seconds, 98 % of completed trips). The simulated rider records have the vehicle, the start and end of each boarding stop. So we can ask whether a delay at one stop is passed on to the van's next riders, and how long a busy spell lasts, as in the real service.
+
+How the two models differ here, by design: the full model's vehicles stop for each rider's drawn boarding time (full hazard 54 on 2024-02-28: mean 53 s, SD 58 s; real `van_wait_time`: mean 53 s, SD 73 s), plus random travel times. The deterministic model stops for the same constant at every pickup (det 54: 68.2 s, SD 0).
+
+### Test definition (written before the comparison was computed)
+
+Runs: the six D19 validation runs of §12 (full hazard 54 / 63 / 42, deterministic 54 / 60 / 65), the 15 validation dates × 5 seeds (seed block 1), every seed file of `riders_by_seed/`. Real: the raw request file, completed trips on the same 15 dates.
+
+**Stops and waits.**
+- Wait: real `diff_pickup_request` (request → boarding, seconds); simulated: end of the rider's own boarding stop − request time (seconds, the D19 pickup, not cut to the minute). The simulated request sits on the whole minute, so its wait is about 30 s longer than the same service recorded in seconds; this shifts the level only, and every measure below is unaffected by a constant shift.
+- Stops: a vehicle's served pickups on a date, ordered by pickup time, and grouped into stops by pickup minute (real: `ACTUAL_PICKUP_TIME`; simulated: the boarding-stop end with the like-real random second of §13, cut to the minute), so riders boarding together count as one stop. A stop's wait is the mean wait of its riders.
+- Dwell of a stop: real: the largest `van_wait_time` of its riders; simulated: the largest boarding-stop length (end − start). Capped at 600 s in both.
+- Pairs: each stop and the vehicle's next stop, if the next stop comes at most 30 minutes later.
+
+**Verdict measure: what a long stop does to the next riders (measure 3).**
+- b = slope of the next stop's wait on this stop's dwell, s per s, after removing the mean of both within each date × hour of this stop (simulated: date × seed × hour). Pooled over all pairs of the 15 dates.
+- The deterministic model's dwell does not vary, so its slope is not defined; its delay from stop lengths is zero by construction, b_det = 0.
+- Gap to real: |b_full − b_real| for each full trial, mean of the three; and |b_real| for the deterministic model.
+- SE: bootstrap over the 15 dates (1,000 draws, the same dates for the real data and every run).
+- Rule: the full model is better if its gap is smaller by more than 2 SE; the deterministic model is better if the full model's gap is larger by more than 2 SE; else no difference. Per-date slopes are too noisy for the usual count of dates won (about 300 pairs a date), so the rule uses only the SE.
+- If b_real is within 2 SE of 0, the real data shows no measurable effect of stop length, and the full model cannot win this measure.
+
+**Supporting measures** (rule of compare.py, paired by date: per-date |sim − real|, seed results averaged first, mean of the full trials against the mean of the deterministic trials):
+- **Measure 2, delay passed along one vehicle:** correlation between a stop's wait and the next stop's wait (the pairs above), after removing the date × hour means; per date.
+- **Measure 1, how long a busy spell lasts:** mean wait of the served riders in each 10-minute window of request time (windows with at least 3 served riders), and its autocorrelation at lags of 1 to 12 windows (10 to 120 minutes), per date. Distance per date: the mean over the 12 lags of |ACF_sim − ACF_real|.
+- Also reported: b_real on all dates of the raw file (the real effect with more data), the dwell distributions, and b and the correlation of measure 2 without the date × hour means.
+
+### Results
+
+Stops paired: real 3,279 on the 15 dates (3,225 with a dwell); each run about 18,100–18,500 over the 5 seeds. Stop dwell, s (largest of the stop's riders, capped at 600 s):
+
+| | Real | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 |
+|---|---|---|---|
+| Mean | 51.8 | 52.2 / 52.4 / 52.7 | 68.2 / 56.8 / 61.7 (constant) |
+| SD | 63.4 | 56.8 / 57.0 / 57.5 | 0 |
+| Median / 90th percentile | 27 / 139 | 33 / 125–126 | |
+
+**Verdict measure: no difference by the rule; the full model passes on far more of a long stop than the real service does.** Slope of the next stop's wait on this stop's dwell, s per s (± bootstrap SE over the dates):
+
+| | Real | Full 54 / 63 / 42 | Deterministic |
+|---|---|---|---|
+| b | +0.17 ± 0.10 | +0.71 ± 0.08 / +0.62 ± 0.08 / +0.68 ± 0.06 | 0 by design |
+| Gap to real | | 0.50 (mean of the three) | 0.17 |
+
+- Full − deterministic gap: **+0.32 ± 0.17 (1.9 SE) → no difference**, just short of "deterministic better".
+- b_real on the 15 dates is 1.7 SE from 0, so by the definition the full model could not win this measure. On all 282 dates of the raw file the real effect is clear but small: **b = +0.27 ± 0.04** (48,514 pairs).
+- Each full trial is 0.45–0.53 above real (4.5–5 SE). Against the all-dates value its gap would be about 0.40, still above the deterministic model's 0.27.
+- In words: in the real service, a van that stands 60 s longer at a stop makes its next riders wait about 10–16 s longer; in the full model about 37–42 s. The deterministic model has no such effect at all, which is closer to the real size.
+- Without removing the date × hour means: real +0.15, full +0.76 to +0.80.
+
+**Supporting: delay passed along one vehicle (measure 2): no difference; both too weak.** Correlation of a stop's wait with the vehicle's next stop's wait, mean over dates:
+
+| | Real | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 | Full − det, gap to real |
+|---|---|---|---|---|
+| Date × hour means removed (the measure) | +0.126 | +0.052 / +0.061 / +0.060 | +0.032 / +0.043 / +0.033 | −0.004 ± 0.008 (0.5 SE), full closer on 8/15 |
+| Raw | +0.340 | +0.275 / +0.277 / +0.295 | +0.283 / +0.288 / +0.284 | +0.011 ± 0.007 (1.5 SE), full closer on 5/15 |
+
+Real riders picked up one after the other by the same van have more similar waits, beyond the time of day, than in either model (about twice as similar as in the full model).
+
+**Supporting: how long a busy spell lasts (measure 1): no difference; both last too long.** Autocorrelation of the 10-minute mean wait, mean over dates and seeds (all lags in [tables/delay_propagation_D19_acf.csv](tables/delay_propagation_D19_acf.csv)):
+
+| Lag | Real | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 |
+|---|---|---|---|
+| 10 min | 0.55 | 0.62 / 0.61 / 0.64 | 0.66 / 0.64 / 0.66 |
+| 30 min | 0.33 | 0.36 / 0.37 / 0.39 | 0.40 / 0.38 / 0.39 |
+| 60 min | 0.14 | 0.15 / 0.14 / 0.16 | 0.15 / 0.16 / 0.17 |
+| 90 min | 0.05 | 0.09 / 0.07 / 0.10 | 0.10 / 0.10 / 0.11 |
+| 120 min | −0.03 | 0.02 / 0.03 / 0.03 | 0.04 / 0.03 / 0.04 |
+
+Distance (mean |ACF_sim − ACF_real| over the 12 lags): full 0.165 / 0.166 / 0.159, deterministic 0.173 / 0.168 / 0.165; full − det −0.006 ± 0.005 (1.2 SE), full closer on 8/15 → no difference. The full model is slightly closer at almost every lag.
+
+### What this means
+
+- **No model is better at delay propagation by the rules fixed beforehand.** The one place where they differ by design, the delay passed on from a long stop, goes against the full model: it passes on 2.5–4 times as much as the real service. The deterministic model passes on none, which is wrong too, but by less.
+- **Both models share two errors:**
+  - waits along one van's run are less alike than in reality, so whatever keeps a real van's riders late together (a slow route, a driver, a run of late riders) is missing from both;
+  - a busy spell for the whole fleet lasts longer than in reality: the waits of 10-minute windows are still correlated at 0.07–0.13 after 80–90 minutes, where the real ones have faded to about 0.05.
+- **Possible reasons for the full model's strong stop effect** (not tested):
+  - its operator plans every pickup at 30 s (the calibrated `const_PUDO_duration`, at its lower bound), while vehicles stop for 52 s on average, so every long stop is unplanned and runs straight into the next pickup;
+  - the real service may have slack in its schedule, so a van that waits at one stop often still reaches the next rider on time;
+  - errors in the recorded `van_wait_time` would weaken the real slope (b_real may be somewhat too small).
+- Measurement limits: real stops are grouped by pickup minute, so two stops of one van in the same minute count as one; the real side has 3,279 pairs on the 15 dates.
+
+Script: `delay_propagation.py`. Per-date table: [tables/delay_propagation_D19_per_date.csv](tables/delay_propagation_D19_per_date.csv) (per label and date: the measure-2 correlations, the sums of the slope, the measure-1 distance).
