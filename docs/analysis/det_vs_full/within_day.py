@@ -11,13 +11,24 @@ The test definition is in findings.md section 11; in short:
 - Verdict measure: shape-only W1 of served waits, mean of the full trials against the mean of the deterministic
   trials and the rank pairs, with the rule of compare.py (findings section 2).
 
+D19 runs (findings section 13): give a run as d19:<run>. All seeds in riders_by_seed/ are read (5 per date), and
+the D19 definitions are used: the pickup is the end of the rider's own boarding stop and the ride runs from there to
+the start of the alighting stop (as calibration_kpis.sim_recorded_pickup and bin_test.py). Times are measured like
+the real ones: a real request falls at an unknown second U of its minute and all its stamps are cut to the minute;
+the simulated request sits on the whole minute. So each simulated rider gets one U, uniform in [0, 60) s (fixed
+seed per date and seed file), added to all its event times before they are cut to the minute. With --no-offset the
+times are cut without U, as the D19 wait KPIs do (about 30 s shorter on average; which of the two matches the
+real recording is discussed in findings section 13, not decided). The noise floor is the mean W1 over all pairs of seeds of a trial and date.
+
 Usage (from the repo root):
   python docs/analysis/det_vs_full/within_day.py [--out DIR] [--fig PNG] [--chain l1,l2,...] label=old:<run>,new:<run> ...
+  python docs/analysis/det_vs_full/within_day.py [--no-offset] [--out DIR] [--fig PNG] label=d19:<run> ...
 
 Labels starting with "det" / "full" take part in the verdict, in rank order (best calibration score first). Other
-labels (attribution runs) are reported without a verdict. A run is old: or new: (its seeds).
+labels (attribution runs) are reported without a verdict. A run is old: or new: (its seeds), or d19: (all seeds).
 """
 import argparse
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -34,6 +45,7 @@ import objective_test as O  # noqa: E402
 from compare import rule  # noqa: E402
 
 DEMAND = ROOT / "data/demand/example_demand/matched/example_network"
+OFFSET = True       # D19 runs: shift each simulated rider by a random second of the minute (see the docstring)
 CUT = 1800          # waits cut at 30 min, to see how much of a difference sits in the tail the cancellations remove
 TAIL = (20, 30, 35)  # minutes
 UNITS = {"hour_served_mad": "pp", "hour_rejected_mad": "pp", "hour_declined_mad": "pp", "hour_cancelled_mad": "pp",
@@ -78,7 +90,42 @@ def weekday_of(date):
     return pd.Timestamp(date).day_name().lower()
 
 
-def sim_riders(run, date, demand_cache={}):
+def sim_riders_d19(run, date, tag):
+    """D19 run, one seed file (tag s<n>: riders_by_seed/<date>_rs_<n>.csv), measured like the real data."""
+    u = pd.read_csv(Path(run) / "riders_by_seed" / f"{date}_rs_{tag[1:]}.csv")
+    rq = u.rq_time.astype(float)
+    assert (rq % 60 == 0).all(), "simulated request times should be whole minutes"
+    pu, do = u.pickup_time.astype(float), u.dropoff_time.astype(float)
+    served = pu.notna()
+    b_end = u.boarding_stop_end.astype(float).where(u.boarding_stop_end.notna(), pu).where(served)
+    a_start = u.alighting_stop_start.astype(float).where(u.alighting_stop_start.notna(), do)
+    rng = np.random.default_rng(int(date.replace("-", "")) * 100 + int(tag[1:]))
+    off = rng.uniform(0, 60, len(u)) if OFFSET else np.zeros(len(u))
+    cut = lambda t: floor_min(np.asarray(t, float) + off)
+    cancelled = pd.Series(False, index=u.index)
+    t_cancel = pd.Series(np.nan, index=u.index)
+    for col, tcol in (("deterministic_cancelled", "deterministic_cancel_timestamp"),
+                      ("hazard_cancelled", "decision_time"), ("diffusion_cancelled", "diffusion_decision_time")):
+        if col in u:
+            c = is_true(u[col])
+            cancelled |= c
+            t_cancel = t_cancel.where(~c, pd.Series(cut(u[tcol]), index=u.index) - rq)
+    pick, drop = cut(b_end), cut(a_start)
+    ride = np.where(served & do.notna(), drop - pick, np.nan)
+    return pd.DataFrame({
+        "date": date, "rq": rq.values, "served": served.values,
+        "wait": np.where(served, pick - rq, np.nan),
+        "ride": ride, "ride_adj": ride,     # the own boarding stop is already outside the D19 ride
+        "rejected": (u.offers.astype(str).str.strip() == "0:").values,
+        "declined": is_true(u.rider_declined).values,
+        "cancelled": cancelled.values,
+        "t_cancel": t_cancel.values,
+    })
+
+
+def sim_riders(run, date, tag="old", demand_cache={}):
+    if tag.startswith("s"):
+        return sim_riders_d19(run, date, tag)
     u = pd.read_csv(Path(run) / "files_for_ODT_bins_std_cal" / f"{date}_rs_42.csv")
     info = json.loads((Path(run) / "params.json").read_text())
     rq = u.rq_time.astype(float)
@@ -192,7 +239,10 @@ def figure(real, sims, path):
     import matplotlib.pyplot as plt
     INK, SEC, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
     sim_w = lambda pre: pd.concat([s.wait for (l, _, _), s in sims.items() if l.startswith(pre)]).dropna() / 60
-    w = {"Real": real.wait.dropna() / 60, "Full 43 / 65 / 47": sim_w("full"), "Deterministic 40 / 32 / 37": sim_w("det")}
+    trials = lambda pre: " / ".join(dict.fromkeys(l[len(pre):] for (l, _, _) in sims if l.startswith(pre)))
+    full_lbl, det_lbl = f"Full {trials('full')}", f"Deterministic {trials('det')}"
+    w = {"Real": real.wait.dropna() / 60, full_lbl: sim_w("full"), det_lbl: sim_w("det")}
+    d19 = any(t.startswith("s") for (_, t, _) in sims)
     col = dict(zip(w, (INK, "#257de0", "#f47230")))
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": AXIS, "axes.labelcolor": SEC, "xtick.color": SEC,
                          "ytick.color": SEC})
@@ -201,7 +251,8 @@ def figure(real, sims, path):
     for k, v in w.items():
         h, _ = np.histogram(v, bins=bins)
         ax[0].step(bins[:-1], 100 * h / len(v), where="post", color=col[k], lw=2.4 if k == "Real" else 2, label=k)
-    ax[0].set_xlabel("Wait of served riders (min, request to pickup, minute stamps)")
+    ax[0].set_xlabel("Wait of served riders (min, request to pickup, minute stamps)" if not d19 else
+                     "Wait of served riders (min, request to boarding, minute stamps)")
     ax[0].set_ylabel("Share of served riders per 2-min bin (%)")
     ax[0].set_title("Served waits, 15 validation dates (pooled)", loc="left", color=INK, fontsize=11)
     xs = np.arange(15, 61, 1)
@@ -211,7 +262,7 @@ def figure(real, sims, path):
     ax[1].set_xlabel("Wait (min)"); ax[1].set_ylabel("Share of served riders waiting longer (%, log scale)")
     ax[1].set_title("The long-wait tail", loc="left", color=INK, fontsize=11)
     for k, v in w.items():
-        last = max(x for x in xs if (v > x).mean() * 100 > 0.005)
+        last = max(x for x in xs if (v > x).mean() * 100 > (0.02 if d19 else 0.005))
         ax[1].annotate(k.split(" ")[0], (last, 100 * (v > last).mean()), xytext=(4, 0), textcoords="offset points",
                        color=INK, fontsize=9, va="center")
     for a in ax:
@@ -220,10 +271,12 @@ def figure(real, sims, path):
             a.spines[side].set_visible(False)
     ax[0].legend(frameon=False, labelcolor=INK)
     n = {k: len(v) for k, v in w.items()}
-    fig.text(0.01, 0.01, f"Simulated: two seeds per date (old and new), three trials per model. Served riders: real "
-             f"{n['Real']:,}, full {n['Full 43 / 65 / 47']:,}, deterministic {n['Deterministic 40 / 32 / 37']:,}. "
-             "Simulated times cut to the minute like the real ones.", color=SEC, fontsize=8)
-    fig.tight_layout(rect=(0, 0.04, 1, 1)); fig.savefig(path, dpi=150); plt.close(fig)
+    seeds_txt = "five seeds per date (seed block 1)" if d19 else "two seeds per date (old and new)"
+    grid_txt = ("Simulated times measured like the real ones (random second of the minute, then cut)" if d19 and OFFSET
+                else "Simulated times cut to the minute")
+    fig.text(0.01, 0.01, f"Simulated: {seeds_txt}, three trials per model. Served riders: real "
+             f"{n['Real']:,}, full {n[full_lbl]:,}, deterministic {n[det_lbl]:,}.\n{grid_txt}.", color=SEC, fontsize=8)
+    fig.tight_layout(rect=(0, 0.07, 1, 1)); fig.savefig(path, dpi=150); plt.close(fig)
     print(f"\nFigure written to {path}")
 
 
@@ -235,7 +288,12 @@ def parse_runs(args):
         runs[lbl] = {}
         for part in spec.split(","):
             tag, folder = part.split(":", 1)
-            runs[lbl][tag] = Path(folder) if Path(folder).is_absolute() else ROOT / folder
+            folder = Path(folder) if Path(folder).is_absolute() else ROOT / folder
+            if tag == "d19":   # every seed file of the run
+                for f in sorted((folder / "riders_by_seed").glob("*_rs_*.csv")):
+                    runs[lbl].setdefault("s" + f.stem.rsplit("_", 1)[1], folder)
+            else:
+                runs[lbl][tag] = folder
     return runs
 
 
@@ -277,8 +335,9 @@ def day_to_day(runs, labels):
     cols = O.OBJECTIVES["fixed-10"]
     out, out_m = {"real": real[cols].std(ddof=1)}, {"real": real[cols].std(ddof=1)}
     for l in labels:
-        if "new" in runs[l]:
-            s = pd.read_csv(Path(runs[l]["new"]) / "kpis_by_seed.csv")
+        folder = runs[l].get("new") or next((f for t, f in runs[l].items() if t.startswith("s")), None)
+        if folder is not None:
+            s = pd.read_csv(Path(folder) / "kpis_by_seed.csv")
             out[l] = s.groupby("seed")[cols].std(ddof=1).mean()
             out_m[l] = s.groupby("date")[cols].mean().std(ddof=1)
     for t, title in ((pd.DataFrame(out), "SD between dates for each seed, mean over the 5 seeds (like one real day: "
@@ -295,8 +354,11 @@ def main():
     ap.add_argument("--out", default=None, help="folder for the per-date tables (default: none written)")
     ap.add_argument("--fig", default=None, help="path of the served-wait figure (default: none)")
     ap.add_argument("--chain", default=None, help="labels of the attribution steps, comma-separated, in order")
+    ap.add_argument("--no-offset", action="store_true", help="D19 runs: cut simulated times without the random second")
     ap.add_argument("runs", nargs="+")
     a = ap.parse_args()
+    global OFFSET
+    OFFSET = not a.no_offset
     runs = parse_runs(a.runs)
     dates = sorted(K.real_table().query("set == 'vali'").date.astype(str).str[:10])
     real = real_riders(dates)
@@ -304,18 +366,22 @@ def main():
     for lbl, tags in runs.items():
         for tag, folder in tags.items():
             for date in dates:
-                s = sim_riders(folder, date)
+                s = sim_riders(folder, date, tag)
                 sims[(lbl, tag, date)] = s
                 rows.append({"label": lbl, "seed": tag, "date": date, **compare(s, real[real.date == date])})
     per = pd.DataFrame(rows)
-    # noise floor: the two seeds of one trial on one date
+    # noise floor: two seeds of one trial on one date (old/new, or the mean over all pairs of the D19 seeds)
     floor = []
     for lbl, tags in runs.items():
-        if {"old", "new"} <= set(tags):
-            for date in dates:
-                x, y = sims[(lbl, "old", date)].wait.dropna(), sims[(lbl, "new", date)].wait.dropna()
-                floor.append({"label": lbl, "date": date, "wait_shape": w1(x, y, True), "wait_total": w1(x, y),
+        if len(tags) < 2:
+            continue
+        for date in dates:
+            pairs = []
+            for t1, t2 in itertools.combinations(sorted(tags), 2):
+                x, y = sims[(lbl, t1, date)].wait.dropna(), sims[(lbl, t2, date)].wait.dropna()
+                pairs.append({"wait_shape": w1(x, y, True), "wait_total": w1(x, y),
                               "wait_shape_cut30": w1(x[x <= CUT], y[y <= CUT], True)})
+            floor.append({"label": lbl, "date": date, **pd.DataFrame(pairs).mean().to_dict()})
     floor = pd.DataFrame(floor)
     rr = pd.DataFrame([{"date": d, **real_only(real[real.date == d])} for d in dates])
 
@@ -324,15 +390,20 @@ def main():
           round(real.wait.mean(), 1), "s")
     labels = list(runs)
     verdict_labels = [l for l in labels if l.startswith(("det", "full"))]
+    s_tags = sorted({t for tags in runs.values() for t in tags if t.startswith("s")})
+    if s_tags:
+        groups = [(s_tags, f"all {len(s_tags)} seeds (D19 runs)")]
+    else:
+        groups = [(["old", "new"], "both seeds"), (["new"], "new seeds alone"), (["old"], "old seeds alone")]
     if verdict_labels:
         print("\n========== VERDICT MEASURE")
-        for seeds, title in ((["old", "new"], "both seeds"), (["new"], "new seeds alone"), (["old"], "old seeds alone")):
+        for seeds, title in groups:
             verdict_block(per, verdict_labels, "wait_shape", seeds, title)
         print("\n========== SUPPORTING (same rule, no verdict)")
         for meas in ("wait_total", "wait_shape_cut30", "wait_sd_logratio", "gap_wait_gt30", "gap_wait_gt35", "within_sd_logratio",
                      "ride_shape", "ride_adj_shape", "cancel_time_w1",
                      "hour_wait_mad", "hour_cancelled_mad", "hour_rejected_mad", "hour_declined_mad"):
-            verdict_block(per, verdict_labels, meas, ["old", "new"], "both seeds")
+            verdict_block(per, verdict_labels, meas, *groups[0])
     if a.chain:
         chain(per, a.chain.split(","), ["wait_shape", "wait_shape_cut30", "wait_total", "wait_sd_ratio",
                                         "share_wait_gt30", "within_sd_ratio", "cancel_time_w1"])
@@ -345,7 +416,7 @@ def main():
             "share_wait_gt20", "share_wait_gt30", "share_wait_gt35", "ride_shape", "ride_adj_shape", "ride_sd_ratio",
             "ride_adj_sd_ratio", "ride_adj_mean_diff", "cancel_time_w1", "lag1_diff", "within_sd_ratio",
             "hour_served_mad", "hour_rejected_mad", "hour_declined_mad", "hour_cancelled_mad", "hour_wait_mad"]
-    for seeds in (["old", "new"], ["new"]):
+    for seeds in ([s_tags] if s_tags else (["old", "new"], ["new"])):
         t = per[per.seed.isin(seeds)].groupby("label")[cols].mean().reindex(labels).dropna(how="all")
         print(f"\nseeds {seeds}:")
         print(t.T.round(3).to_string())

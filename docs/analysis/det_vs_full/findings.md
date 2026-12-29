@@ -684,7 +684,7 @@ The rank pairs (43–40, 65–32, 47–37) show no difference either: +0.6 ± 6.
 - **Cancellations, the case quoted from §6:** §6 used the SD of the 5-seed means per date, which averages out each seed's own noise. On the new seeds that version gives deterministic 0.40–0.50 × real and full 1.08–1.27 × real. But a real date is a single draw, and the chance variation of one day's cancelled % alone is about 1.2–1.4 points (about 7 % of some 400 offers). Real's 1.33 is mostly that. So the deterministic model's per-seed SD (0.82–0.97 × real) is the fairer comparison.
 - **The full model's spread comes from the diffusion model**, not from random link times. Full 65 without random travel times has the same spread as full 65. With the coin (T-a2), rejected goes 0.76 → 1.07 × real, peak rejected 0.74 → 1.05, PM wait 0.68 → 0.88 and cancelled 1.32 → 0.96. A likely mechanism: on busy days the diffusion model cancels more riders, which frees vehicles and damps the waits and rejections.
 
-**Side finding: wait KPIs.** The real wait KPIs are computed from minute stamps, the simulated ones from unrounded times. So in the score, simulated waits look about 30 s longer than they would if recorded like the real ones (29–31 s here). Both models were calibrated this way, so it affects both alike. Changing it is not decided.
+**Side finding: wait KPIs.** The real wait KPIs are computed from minute stamps, the simulated ones from unrounded times. So in the score, simulated waits look about 30 s longer than they would if recorded like the real ones (29–31 s here). Both models were calibrated this way, so it affects both alike. Changing it is not decided. **Questioned 2026-12-28 (§13):** the real minute stamps give unbiased waits, because both stamps are cut. If a simulated rider's pickup moves with its request, cutting only the simulated pickup shortens simulated waits by about 30 s, and the 29–31 s here is that shortening.
 
 ### What this means
 - **The full model does not reproduce the within-day distribution of waits better than the deterministic model.** The difference is −2 ± 4 s on a distance of about 70 s. Both models are about 25–30 s further from real than chance alone.
@@ -879,3 +879,100 @@ Both models still lack the real tail beyond 35–40 min (§11). The full model, 
   - The peak delays of both models sit at their lower bounds, and the deterministic model's bound is 30 s higher.
   - The full model's stop constant is at its lower bound too.
   - The calibration score does not predict the validation ranking, so the top 3 are not necessarily each model's best on validation.
+
+## 13. Within-day distributions on the D19 recalibrations (2026-12-28)
+
+**Question.** §11 asked it for the old trials, with the diffusion model: does the full model reproduce the distributions within a day better than the deterministic model? This asks it again for the D19 trials: full hazard 54 / 63 / 42 against deterministic 54 / 60 / 65. It uses their validation runs (§12): 15 validation dates × 5 seeds (seed block 1).
+
+**Changes to the test of §11** (`within_day.py`, runs given as `d19:<run>`):
+- **All 5 seeds** per date from `riders_by_seed/`, instead of one seed per run. Each date's measures are averaged over the 5 seeds. The noise floor is the mean distance over all 10 pairs of seeds of a trial and date.
+- **D19 definitions:** the pickup is the end of the rider's own boarding stop, and the ride runs from there to the start of the alighting stop (as in the bin test).
+- **Times measured like the real ones.**
+  - The real stamps are cut to the minute, and a real request falls at an unknown second of its minute. The simulated request sits on the whole minute.
+  - So each simulated rider gets one random second of the minute (uniform 0–60 s, fixed seed), added to all its event times before they are cut.
+  - `--no-offset` cuts without it, as the D19 wait KPIs do. The verdict is the same either way (+2.5 ± 3.0 s); the waits' level differs (below).
+- Decision rule, verdict measure and supporting measures as in §11. The hourly and day-to-day measures are unchanged.
+
+**Verdict: no difference.** Shape-only W1 of served waits, in seconds (lower = closer to real):
+
+| Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 | Mean of full − mean of det | Full closer on | Verdict |
+|---|---|---|---|---|
+| 72.0 / 68.6 / 73.7 | 69.4 / 69.7 / 68.3 | +2.3 ± 3.0 (0.8 SE) | 6 / 15 dates | no difference |
+
+The rank pairs show no difference either: 54–54 +2.6 ± 3.2, 63–60 −1.2 ± 3.5 and 42–65 +5.4 ± 3.7 s.
+
+**Both models still miss the real shape by more than chance, and by the same amount.** Two seeds of the same trial and date are 46–49 s apart in both models; simulated against real is 68–74 s.
+
+![Served waits, simulated and real (D19 trials)](../../figures/det_vs_full/within_day_waits_D19.png)
+
+**Where the shape differs (figure):**
+- **Too many very short waits:** 1.4 % (full) and 0.8 % (deterministic) of served riders wait under 2 minutes, against 0.5 % real.
+- **Too few waits at the real peak of 6–16 minutes, and too many at 20–36 minutes.** Both models do this.
+- **The long tail.** The full model now has one; the deterministic model still hardly has any. Served waits above 35 minutes: real 2.2 %, full 1.4 / 1.4 / 1.9 %, deterministic 0.34–0.39 %. In §11 (diffusion model) the full model had 0.01–0.08 %.
+
+**Supporting results** (mean of the three trials against mean of the three; no verdict):
+
+| Measure | Real | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 | Full − det |
+|---|---|---|---|---|
+| Served waits: total W1 | | 88 / 92 / 94 s | 91 / 93 / 94 s | −1.0 ± 4.9 s |
+| Served waits: shape-only W1, both sides cut at 30 min | | 52 / 51 / 51 s | 51 / 52 / 49 s | +0.8 ± 1.1 s |
+| SD of served waits, sim ÷ real | 506 s | 1.07 / 1.06 / 1.08 | 1.02 / 1.03 / 1.03 | |
+| Served waits above 30 min | 6.4 % | 8.3 / 7.7 / 8.9 % | 7.0 / 7.4 / 7.5 % | gap to real: +0.31 ± 0.24 pp (1.3 SE) |
+| Served waits above 35 min | 2.2 % | 1.4 / 1.4 / 1.9 % | 0.34 / 0.35 / 0.39 % | gap to real: −0.51 ± 0.25 pp (2.0 SE); full closer on 11 / 15 |
+| SD of the hourly mean wait within a day, sim ÷ real | 269 s | 1.06 / 1.05 / 1.12 | 1.06 / 1.07 / 1.08 | |
+| Lag-1 correlation of successive served waits, sim − real | 0.32 | −0.00 / −0.01 / +0.01 | +0.02 / +0.03 / +0.02 | |
+| Ride times: shape-only W1 | | 37 / 39 / 38 s | 40 / 39 / 39 s | −1.4 ± 0.9 s (1.6 SE) |
+| Ride times: mean, sim − real | | −0.4 / +0.7 / +0.1 s | +9.8 / +5.2 / +4.8 s | |
+| Time to cancel: W1 | median 180 s | 180 / 170 / 189 s | 248 / 256 / 250 s | −72 ± 11 s (6.3 SE); full closer on 13 / 15 |
+| Share cancelled per hour: mean gap | | 4.6 / 4.6 / 4.6 pp | 5.0 / 4.9 / 5.0 pp | −0.37 ± 0.13 pp (2.9 SE); full closer on 12 / 15 |
+| Share rejected per hour: mean gap | | 3.6 / 3.5 / 3.4 pp | 3.4 / 3.5 / 3.5 pp | +0.01 ± 0.09 pp |
+| Share declined per hour: mean gap | | 7.8 / 7.8 / 8.0 pp | 8.1 / 8.1 / 8.0 pp | −0.19 ± 0.26 pp |
+| Mean wait per hour: mean gap | | 167 / 178 / 176 s | 170 / 167 / 172 s | +3.7 ± 3.9 s |
+
+**Day-to-day spread** (SD between the 15 dates for each seed, averaged over the 5 seeds, ÷ real SD; as in §11):
+
+| KPI | Real SD | Full 54 / 63 / 42 | Deterministic 54 / 60 / 65 |
+|---|---|---|---|
+| Rejected % | 3.79 | 1.10 / 0.95 / 1.13 | 1.05 / 1.05 / 1.06 |
+| Peak rejected % | 6.53 | 1.09 / 0.92 / 1.11 | 1.02 / 1.01 / 1.03 |
+| Declined % | 2.81 | 0.73 / 0.81 / 0.79 | 0.81 / 0.77 / 0.78 |
+| Cancelled % | 1.33 | 0.96 / 1.09 / 1.06 | 0.84 / 0.79 / 0.88 |
+| AM peak wait | 275 s | 0.88 / 0.89 / 0.89 | 0.89 / 0.91 / 0.87 |
+| PM peak wait | 200 s | 0.85 / 0.87 / 0.93 | 0.92 / 0.83 / 0.84 |
+| Off-peak wait | 125 s | 0.94 / 0.90 / 1.01 | 1.02 / 1.05 / 1.04 |
+| p90 peak wait | 216 s | 0.59 / 0.63 / 0.67 | 0.61 / 0.59 / 0.63 |
+| Rides per veh-rev-h | 0.26 | 0.65 / 0.62 / 0.66 | 0.82 / 0.76 / 0.75 |
+| Pooled % | 5.78 | 0.75 / 0.67 / 0.82 | 0.93 / 0.86 / 0.81 |
+
+- **The full model's spread is no longer damped.** In §11 its rejections and peak waits varied too little between days (rejected 0.71–0.76 × real, PM wait 0.68–0.72), which §11 traced to the diffusion model. With the hazard model they are at 0.92–1.13 and 0.85–0.93, like the deterministic model's.
+- **Remaining differences:** the full model's cancelled % varies about as much as real (0.96–1.09, against 0.79–0.88). The deterministic model's rides per vehicle-hour and pooled % vary a little more, closer to real. Both are too flat on the p90 peak wait and on rides per vehicle-hour.
+
+**What this means:**
+- **No difference on the shape of the waits**, as in §11. Both models miss it in the same way: too many very short waits, too few around 6–16 minutes, and too many at 20–36 minutes.
+- **Where the two differ, the full model is now mostly closer:** time to cancel, hourly cancellations, the tail above 35 minutes, and the day-to-day spread of cancellations. Ride times are level, with the deterministic model's rides 5–10 s longer on average. These are supporting results. They follow from the hazard model and the random travel times; in §11 most of these went to the deterministic model because of the diffusion model.
+
+### Side finding: the D19 minute cut may make simulated waits about 30 s too short (not decided)
+
+**The facts:**
+- **The real minute stamps give unbiased waits.** The raw file has the wait in seconds (`diff_pickup_request`) as well as the request and pickup stamps cut to the minute. Over 70,774 completed trips, the stamp wait minus the seconds wait is −0.2 s on average: triangular between −60 and +60 s, because both stamps are cut. So the real wait KPIs (from the stamps) equal the true waits on average.
+- **The simulated request sits on the whole minute**: the real request's cut stamp, on average 30 s before the true request.
+- **D19 cuts the simulated pickup to the minute** (docs/plan.md, D19 change 2). That lowers the mean simulated wait by about 30 s.
+
+**Two readings:**
+- **D19's reading** (docs/plan.md, "Why (2)"): the simulated vehicle reaches the rider at the same clock time as the real one, so the simulated wait from the cut stamp is too long by the stamp's lost seconds. Cutting the pickup removes them.
+- **The other reading:** a rider's wait is the fleet's response to the request. The simulation moves the request to the start of its minute, and the pickup moves with it. The exact simulated wait then already matches the true wait, and the cut removes 30 s too much. Recorded like the real data, each simulated rider needs a random second of the minute added before cutting, as `within_day.py` does by default and as `cancel_timing.py` does for cancel times. That gives no shift on average.
+
+The second reading seems the more likely one: FleetPy assigns and routes from the request time, so a request one minute earlier is served about one minute earlier. It is the reading used for the hazard model's cancel times (§12): the model draws cancel times from the simulated request.
+
+**Seen in these runs.** Mean served wait, simulated − real (all day, 15 validation dates):
+- D19 cut: full −13 to +9 s, deterministic +1 to +2 s (the calibration targets these);
+- with a random second of the minute: full +17 to +40 s, deterministic +31 to +32 s.
+
+**If the second reading holds:**
+- Both calibrations fitted the four wait KPIs (AM, PM, off-peak, p90 peak) to simulated waits that read about 30 s short. Both models then serve riders about 30 s more slowly than real, against a tolerance of 90 s.
+- It affects both models alike, so the det-vs-full verdicts (§12, the bin test, this section) stand either way.
+- The boarding-stop part of D19 (change 1) is not affected.
+
+Whether to change D19 (add the random second, or compare the exact simulated waits) is not decided.
+
+Script: `within_day.py` (D19 mode, `d19:<run>`; `--no-offset` for the D19 cut). Per-date tables: session scratchpad, not in the repo.
